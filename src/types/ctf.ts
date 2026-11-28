@@ -71,6 +71,9 @@ export interface CtfMission {
   dicas?: string[];
   dicas_total?: number;
   xp_proxima?: number | null;
+  /** Quem sou eu? (script v39+): todas as dicas e os resumos SHA-256 das respostas aceitas, para conferir na hora */
+  dicas_todas?: string[];
+  conferir?: string[];
 }
 
 export interface CtfRankingRow {
