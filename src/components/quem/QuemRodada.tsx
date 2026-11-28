@@ -5,6 +5,7 @@ import type { CtfState } from '../../types/ctf';
 import { ctfCall } from '../../utils/ctfApi';
 import { playSound } from '../../utils/audio';
 import { CONCEITOS_QUEM } from '../../data/quemSouEu';
+import { resumoQuem, xpComDicas } from '../../utils/quemConferir';
 
 interface Props {
   state: CtfState;
@@ -13,18 +14,16 @@ interface Props {
   onState: (s: CtfState) => void;
 }
 
-/** As dicas já estão no código do site: a próxima abre na hora e o servidor só registra em segundo plano. */
+/** Banco do site: usado quando o servidor ainda não manda todas as dicas (script anterior à v39). */
 const DICAS_POR_TAG = new Map(CONCEITOS_QUEM.map((c) => [c.tag_id, c.dicas]));
-
-/** Mesma conta do servidor (quemXp): cada dica além da primeira tira 20%, até sobrar 20%. */
-export const xpComDicas = (cheio: number, usadas: number) => Math.max(1, Math.round(cheio * Math.max(0.2, 1 - (Math.max(1, usadas) - 1) * 0.2)));
 
 type Aviso = { tom: 'certo' | 'errado' | 'pulou'; titulo: string; resposta?: string; explicacao?: string };
 
 /**
  * Rodada do Quem sou eu?: o conceito fala de si mesmo em dicas. O aluno começa com uma dica e pode abrir as
- * próximas (cada uma tira 20% do XP). A dica aparece na hora; o servidor registra numa fila em segundo plano
- * e, antes de conferir a resposta ou pular, a fila termina, para o XP contar todas as dicas abertas.
+ * próximas (cada uma tira 20% do XP). Com o servidor v39, as dicas abrem e a resposta é conferida aqui mesmo
+ * (por resumo SHA-256), sem esperar a rede; o servidor só é chamado uma vez por rodada, ao acertar ou pular,
+ * já levando as dicas abertas e os erros da rodada.
  */
 export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState }) => {
   const { missao, aluno, sala } = state;
@@ -38,13 +37,24 @@ export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState })
     if (aviso && aviso.tom !== 'errado') avisoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [aviso]);
   const fase = missao?.fase;
-  /** dicas abertas na tela antes de o servidor confirmar */
-  const [local, setLocal] = useState<{ fase: number; abertas: number } | null>(null);
+  /** dicas abertas e respostas erradas da rodada atual, contadas aqui no site */
+  const [rodada, setRodada] = useState<{ fase: number; abertas: number; erros: number } | null>(null);
   const fila = useRef<Promise<void>>(Promise.resolve());
   const pendentes = useRef(0);
   useEffect(() => {
     setErro('');
   }, [fase]);
+
+  // Dicas completas: do servidor (v39+) ou do banco do site, se for o mesmo conceito
+  const doServidor = missao?.dicas ?? [];
+  const doBanco = missao ? DICAS_POR_TAG.get(missao.tag_id) : undefined;
+  const todasDicas =
+    missao?.dicas_todas ??
+    (doBanco && doBanco.length === (missao?.dicas_total ?? 0) && doServidor.every((d, i) => doBanco[i] === d) ? doBanco : null);
+  const conferir = missao?.conferir?.length && typeof crypto !== 'undefined' && crypto.subtle ? missao.conferir : null;
+  const daRodada = rodada && missao && rodada.fase === missao.fase ? rodada : null;
+  const abertas = Math.max(doServidor.length, daRodada?.abertas ?? 0);
+  const errosRodada = daRodada?.erros ?? 0;
 
   const chamar = async (acao: 'submit' | 'quemDica' | 'quemPular', extra: Record<string, unknown> = {}) => {
     setBusy(acao === 'submit' ? 'enviar' : acao === 'quemDica' ? 'dica' : 'pular');
@@ -62,25 +72,57 @@ export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState })
     }
   };
 
+  const festa = () => {
+    playSound('success', true);
+    try {
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 }, colors: ['#e11d48', '#fb7185', '#f59e0b', '#10b981'] });
+    } catch {
+      // sem animação
+    }
+  };
+  const avisoCerto = (s: CtfState): Aviso => {
+    const d = s.premio?.dicas ?? 1;
+    return { tom: 'certo', titulo: `Acertou com ${d} ${d === 1 ? 'dica' : 'dicas'}! +${s.premio?.xp ?? 0} XP`, resposta: s.revelada?.resposta, explicacao: s.revelada?.explicacao };
+  };
+
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resposta.trim()) return;
+    if (!resposta.trim() || !missao) return;
+    if (conferir) {
+      const texto = resposta;
+      const certo = conferir.includes(await resumoQuem(sala.token, missao.tag_id, texto));
+      if (!certo) {
+        playSound('error', true);
+        setRodada({ fase: missao.fase, abertas, erros: errosRodada + 1 });
+        setAviso({ tom: 'errado', titulo: 'Não sou eu. Tente de novo ou peça mais uma dica.' });
+        return;
+      }
+      // certo: comemora na hora e registra no servidor (uma chamada só, com dicas e erros da rodada)
+      festa();
+      setAviso({ tom: 'certo', titulo: `Acertou com ${abertas} ${abertas === 1 ? 'dica' : 'dicas'}! Registrando o XP…` });
+      setResposta('');
+      setBusy('enviar');
+      setErro('');
+      try {
+        await fila.current;
+        const s = await ctfCall<CtfState>('submit', { token: session.token, nome: session.nome, resposta: texto, dicas_abertas: abertas, erros_antes: errosRodada });
+        onState(s);
+        if (s.correto) setAviso(avisoCerto(s));
+        setTimeout(() => campo.current?.focus(), 50);
+      } catch (err) {
+        setAviso(null);
+        setResposta(texto);
+        setErro(`Sua resposta está certa, mas não foi registrada (${err instanceof Error ? err.message : String(err)}). Toque em Responder de novo.`);
+      } finally {
+        setBusy('');
+      }
+      return;
+    }
     const s = await chamar('submit', { resposta });
     if (!s) return;
     if (s.correto) {
-      playSound('success', true);
-      try {
-        confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 }, colors: ['#e11d48', '#fb7185', '#f59e0b', '#10b981'] });
-      } catch {
-        // sem animação
-      }
-      const d = s.premio?.dicas ?? 1;
-      setAviso({
-        tom: 'certo',
-        titulo: `Acertou com ${d} ${d === 1 ? 'dica' : 'dicas'}! +${s.premio?.xp ?? 0} XP`,
-        resposta: s.revelada?.resposta,
-        explicacao: s.revelada?.explicacao,
-      });
+      festa();
+      setAviso(avisoCerto(s));
       setResposta('');
       setTimeout(() => campo.current?.focus(), 50);
     } else {
@@ -92,17 +134,15 @@ export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState })
   const dica = async () => {
     setAviso(null);
     if (!missao) return;
-    const todasDoBanco = DICAS_POR_TAG.get(missao.tag_id);
-    const servidor = missao.dicas ?? [];
-    const abertas = local && local.fase === missao.fase ? local.abertas : servidor.length;
-    const mesmas = !!todasDoBanco && todasDoBanco.length === (missao.dicas_total ?? 0) && servidor.every((d, i) => todasDoBanco[i] === d);
-    if (!mesmas) {
+    if (!todasDicas) {
       await chamar('quemDica');
       return;
     }
-    if (abertas >= todasDoBanco!.length) return;
-    setLocal({ fase: missao.fase, abertas: abertas + 1 });
+    if (abertas >= todasDicas.length) return;
+    setRodada({ fase: missao.fase, abertas: abertas + 1, erros: errosRodada });
     setErro('');
+    if (conferir) return; // v39: o servidor recebe as dicas abertas junto da resposta
+    // servidor anterior à v39: registra a dica em segundo plano, numa fila
     pendentes.current += 1;
     let ultimo = null as CtfState | null;
     let falhou = '';
@@ -114,18 +154,13 @@ export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState })
       }
       pendentes.current -= 1;
       if (falhou) setErro(`A dica não foi registrada no servidor (${falhou}). Toque em "Mais uma dica" de novo.`);
-      if (pendentes.current === 0) {
-        if (ultimo) onState(ultimo);
-        setLocal(null);
-      } else if (falhou) {
-        setLocal((l) => (l ? { ...l, abertas: l.abertas - 1 } : l));
-      }
+      if (pendentes.current === 0 && ultimo) onState(ultimo);
     });
   };
 
   const pular = async () => {
     if (!window.confirm('Pular esta rodada? Ela passa sem XP e conta como erro.')) return;
-    const s = await chamar('quemPular');
+    const s = await chamar('quemPular', conferir ? { dicas_abertas: abertas, erros_antes: errosRodada } : {});
     if (s?.revelada) setAviso({ tom: 'pulou', titulo: 'Rodada pulada. Eu era:', resposta: s.revelada.resposta, explicacao: s.revelada.explicacao });
     setResposta('');
   };
@@ -165,15 +200,13 @@ export const QuemRodada: React.FC<Props> = ({ state, session, locked, onState })
     );
   }
 
-  const doServidor = missao.dicas ?? [];
   const total = missao.dicas_total ?? doServidor.length;
-  const otimista = local && local.fase === missao.fase && local.abertas > doServidor.length ? local.abertas : 0;
-  const dicas = otimista ? (DICAS_POR_TAG.get(missao.tag_id) ?? doServidor).slice(0, otimista) : doServidor;
+  const dicas = todasDicas ? todasDicas.slice(0, abertas) : doServidor;
   const todas = dicas.length >= total;
   // XP cheio da rodada (já com o bônus de posição), deduzido do que o servidor mandou para as dicas dele
   const cheio = Math.round(missao.xp_atual / Math.max(0.2, 1 - (Math.max(1, doServidor.length) - 1) * 0.2));
-  const xpAtual = otimista ? xpComDicas(cheio, dicas.length) : missao.xp_atual;
-  const xpProxima = otimista ? (dicas.length < total ? xpComDicas(cheio, dicas.length + 1) : null) : missao.xp_proxima;
+  const xpAtual = dicas.length > doServidor.length ? xpComDicas(cheio, dicas.length) : missao.xp_atual;
+  const xpProxima = dicas.length > doServidor.length ? (dicas.length < total ? xpComDicas(cheio, dicas.length + 1) : null) : missao.xp_proxima;
 
   return (
     <div className="space-y-4">

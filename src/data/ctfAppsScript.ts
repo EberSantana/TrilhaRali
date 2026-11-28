@@ -52,7 +52,7 @@ function fail(msg) {
 }
 
 function doGet(e) {
-  return out({ ok: true, servico: 'Trilha Rali', versao: 38, revisao: '__REVISAO__' });
+  return out({ ok: true, servico: 'Trilha Rali', versao: 39, revisao: '__REVISAO__' });
 }
 
 // ===== BACKUP SEMANAL =====
@@ -596,7 +596,7 @@ function submit(req) {
   if (fase > total) fail('Você já concluiu todas as fases!');
 
   var agora = Date.now();
-  if (me.ultimo_erro && agora - Number(me.ultimo_erro) < ERROR_COOLDOWN_MS) {
+  if (!isQuem(room) && me.ultimo_erro && agora - Number(me.ultimo_erro) < ERROR_COOLDOWN_MS) {
     fail('Aguarde alguns segundos antes de tentar novamente.');
   }
 
@@ -622,7 +622,8 @@ function submit(req) {
   var posicao = anteriores + 1;
   var xp = pontos(Number(m.xp), posicao, room.modo);
   var quem = isQuem(room);
-  var dicasUsadas = quem ? quemUsadas(me, m) : 0;
+  var dicasUsadas = quem ? quemUsadasCom(me, m, req) : 0;
+  var errosAntes = quem ? quemErrosAntes(req) : 0;
   if (quem) xp = quemXp(xp, dicasUsadas);
   var isFogo = room.modo === 'ctf_dynamic' && posicao === 1;
 
@@ -638,7 +639,9 @@ function submit(req) {
     ultimo_acerto: agora
   };
   if (quem) upd.quem_dicas = 0;
+  if (errosAntes) upd.erros = Number(me.erros) + errosAntes;
   updateRow('CtfAlunos', me._row, upd);
+  if (errosAntes) quemGravaErros(room, m, key, errosAntes);
 
   var st = buildState(room, key);
   st.correto = true;
@@ -881,11 +884,42 @@ function quemXp(xp, usadas) {
   return Math.max(1, Math.round(xp * fator));
 }
 
+// v39: o site confere a resposta na hora comparando resumos SHA-256 (token|tag|resposta normalizada)
+// e manda as dicas abertas e os erros da rodada junto da resposta certa ou do pular: uma chamada por rodada.
+function quemResumo(token, tag, texto) {
+  if (typeof Utilities === 'undefined') return '';
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token + '|' + tag + '|' + norm(texto), Utilities.Charset.UTF_8);
+  return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+}
+
+function quemAceitas(m) {
+  var a = [String(m.resposta)];
+  try { JSON.parse(m.alternativas || '[]').forEach(function (x) { a.push(String(x)); }); } catch (e) { /* sem alternativas */ }
+  return a;
+}
+
+// Dicas abertas: o maior entre o que o servidor registrou e o que o site informa (limitado ao total)
+function quemUsadasCom(me, m, req) {
+  var n = Math.floor(Number(req && req.dicas_abertas)) || 0;
+  return Math.max(quemUsadas(me, m), Math.min(quemDicas(m).length, n));
+}
+
+// Respostas erradas que o site ja conferiu sozinho nesta rodada (vem junto da resposta certa ou do pular)
+function quemErrosAntes(req) {
+  return Math.max(0, Math.min(50, Math.floor(Number(req && req.erros_antes)) || 0));
+}
+
+function quemGravaErros(room, m, key, n) {
+  for (var i = 0; i < n; i++) appendObj('CtfErros', { token: room.token, tag_id: String(m.tag_id), nome_key: key, timestamp: Date.now() });
+}
+
 function quemMissao(missao, m, me) {
   var dicas = quemDicas(m);
   var usadas = quemUsadas(me, m);
   missao.pergunta = '';
   missao.dicas = dicas.slice(0, usadas);
+  missao.dicas_todas = dicas;
+  missao.conferir = quemAceitas(m).map(function (a) { return quemResumo(String(m.token), String(m.tag_id), a); }).filter(function (h) { return h; });
   missao.dicas_total = dicas.length;
   var cheio = missao.xp_atual;
   missao.xp_atual = quemXp(cheio, usadas);
@@ -957,9 +991,10 @@ function quemDica(req) {
 // Desiste da rodada (so depois de abrir todas as dicas): passa sem XP e conta como erro; mostra a resposta
 function quemPular(req) {
   var c = quemContexto(req);
-  if (quemUsadas(c.me, c.m) < quemDicas(c.m).length) fail('Abra todas as dicas antes de pular.');
-  updateRow('CtfAlunos', c.me._row, { fase_atual: c.fase + 1, erros: Number(c.me.erros) + 1, quem_dicas: 0 });
-  appendObj('CtfErros', { token: c.room.token, tag_id: String(c.m.tag_id), nome_key: c.key, timestamp: Date.now() });
+  if (quemUsadasCom(c.me, c.m, req) < quemDicas(c.m).length) fail('Abra todas as dicas antes de pular.');
+  var antes = quemErrosAntes(req);
+  updateRow('CtfAlunos', c.me._row, { fase_atual: c.fase + 1, erros: Number(c.me.erros) + 1 + antes, quem_dicas: 0 });
+  quemGravaErros(c.room, c.m, c.key, 1 + antes);
   var st = buildState(c.room, c.key);
   st.pulou = true;
   st.revelada = quemRevela(c.m);
@@ -2643,5 +2678,5 @@ function revisaoDe(texto: string): string {
 
 /** Revisão que o site espera do servidor. O doGet do script publicado devolve a mesma revisão. */
 export const REVISAO_SCRIPT = revisaoDe(SCRIPT_BASE);
-export const VERSAO_SCRIPT = 38;
+export const VERSAO_SCRIPT = 39;
 export const CTF_APPS_SCRIPT = SCRIPT_BASE.replace('__REVISAO__', REVISAO_SCRIPT);

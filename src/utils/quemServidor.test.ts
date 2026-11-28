@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
+import { resumoQuem } from './quemConferir';
 import { CTF_APPS_SCRIPT } from '../data/ctfAppsScript';
 import { CONCEITOS_QUEM } from '../data/quemSouEu';
 
@@ -54,6 +56,11 @@ function servidor(modo = 'fixed') {
     playersOf: (t: string) => sheets.CtfAlunos.filter((a) => a.token === t).map((a) => ({ ...a })),
     fail: (m: string) => { throw new Error(m); },
     Date,
+    // Utilities.computeDigest devolve bytes com sinal, como no Apps Script
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (_a: string, t: string) => Array.from(createHash('sha256').update(t, 'utf8').digest(), (b) => (b > 127 ? b - 256 : b)),
+    },
   };
   vm.createContext(ctx);
   vm.runInContext(trecho('function pontos', 'function randomFrom'), ctx);
@@ -163,4 +170,30 @@ test('o banco público tem 360 conceitos com 5 dicas, 20 por nível em cada disc
   }
   for (const n of conta.values()) assert.equal(n, 20);
   assert.equal(new Set(CONCEITOS_QUEM.map((c) => c.tag_id)).size, 360);
+});
+
+test('v39: manda todas as dicas e os resumos das respostas, iguais aos que o site calcula', async () => {
+  const s = servidor();
+  s.criar(duas);
+  const st = s.call('stateFor', { token: 'QSE123', nome: 'Ana' }) as Estado & { missao: { dicas_todas: string[]; conferir: string[] } };
+  assert.deepEqual(st.missao.dicas_todas, DICAS);
+  assert.equal(st.missao.conferir.length, 2, 'resposta + 1 variação');
+  assert.ok(st.missao.conferir.includes(await resumoQuem('QSE123', 'q1', '  Comando SELECT ')), 'variação com espaços e maiúsculas');
+  assert.ok(st.missao.conferir.includes(await resumoQuem('QSE123', 'q1', 'select')));
+  assert.ok(!st.missao.conferir.includes(await resumoQuem('QSE123', 'q1', 'insert')));
+  assert.ok(!st.missao.conferir.includes(await resumoQuem('OUTRA1', 'q1', 'select')), 'o resumo depende da sala');
+});
+
+test('v39: dicas abertas e erros vêm junto da resposta certa (uma chamada só)', () => {
+  const s = servidor();
+  s.criar(duas);
+  const st = s.call('submit', { token: 'QSE123', nome: 'Ana', resposta: 'select', dicas_abertas: 3, erros_antes: 2 });
+  assert.equal(st.premio!.dicas, 3);
+  assert.equal(st.premio!.xp, 6, '10 XP com 3 dicas = 60%');
+  assert.equal(st.aluno.erros, 2);
+  assert.equal(s.sheets.CtfErros.length, 2);
+  // não dá para informar menos dicas do que o servidor já registrou, nem mais que o total
+  assert.throws(() => s.call('quemPular', { token: 'QSE123', nome: 'Ana', dicas_abertas: 1 }), /Abra todas as dicas/);
+  const p = s.call('quemPular', { token: 'QSE123', nome: 'Ana', dicas_abertas: 99, erros_antes: 1 });
+  assert.equal(p.aluno.erros, 4, '2 antes + 1 desta rodada + o pular');
 });
