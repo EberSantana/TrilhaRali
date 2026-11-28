@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ctfCall, _setEsperaCtf } from './ctfApi';
+import { ctfCall, _setEsperaCtf, _setPrazoCtf } from './ctfApi';
 
 const resp = (o: unknown) => ({ json: async () => o }) as Response;
 
@@ -20,15 +20,40 @@ test('não repete erro de regra (ex.: sala encerrada)', async () => {
   assert.equal(n, 1);
 });
 
-test('queda de rede só repete ações seguras', async () => {
+test('queda de rede repete também as gravações, sempre com o mesmo rid', async () => {
   _setEsperaCtf(async () => {});
+  const rids: string[] = [];
   let n = 0;
-  (globalThis as any).fetch = async () => { n++; throw new Error('off'); };
-  await assert.rejects(() => ctfCall('submit', {}, 'https://x/exec'), /Sem conexão/);
-  assert.equal(n, 1);
+  (globalThis as any).fetch = async (_u: string, o: RequestInit) => {
+    rids.push(JSON.parse(String(o.body)).rid);
+    if (++n < 3) throw new Error('off');
+    return resp({ ok: true });
+  };
+  assert.deepEqual(await ctfCall('submit', {}, 'https://x/exec'), { ok: true });
+  assert.equal(n, 3);
+  assert.ok(rids[0] && rids.every((r) => r === rids[0]), 'o rid não muda entre as tentativas');
   n = 0;
+  (globalThis as any).fetch = async () => { n++; throw new Error('off'); };
   await assert.rejects(() => ctfCall('state', {}, 'https://x/exec'), /Sem conexão/);
   assert.equal(n, 5);
+});
+
+test('chamada pendurada é cancelada no prazo e repetida', async () => {
+  _setEsperaCtf(async () => {});
+  _setPrazoCtf(30);
+  let n = 0;
+  (globalThis as any).fetch = (_u: string, o: RequestInit) => {
+    n++;
+    if (n === 1) return new Promise((_r, rej) => o.signal!.addEventListener('abort', () => rej(new Error('abort'))));
+    return Promise.resolve(resp({ ok: true }));
+  };
+  assert.deepEqual(await ctfCall('quemDica', {}, 'https://x/exec'), { ok: true });
+  assert.equal(n, 2);
+  n = 0;
+  (globalThis as any).fetch = (_u: string, o: RequestInit) => { n++; return new Promise((_r, rej) => o.signal!.addEventListener('abort', () => rej(new Error('abort')))); };
+  await assert.rejects(() => ctfCall('state', {}, 'https://x/exec'), /demorou demais/);
+  assert.equal(n, 5);
+  _setPrazoCtf(15000);
 });
 
 test('desiste depois de várias tentativas com mensagem amigável', async () => {

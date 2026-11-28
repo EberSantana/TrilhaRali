@@ -65,10 +65,20 @@ export function saveCtfApiUrl(url: string) {
 export const ehServidorOcupado = (msg: string) =>
   /lock|bloqueio|tempo limite|timed? ?out|too many|muitas vezes|temporariamente|servidor ocupado|try again|tente novamente em instantes/i.test(msg);
 
-/** Ações que podem ser repetidas sem efeito colateral mesmo se a primeira tentativa tiver chegado ao servidor. */
-const REPETIVEL = /^(ping|state|cruzState|teacherRoom|cruzBancoResumo|cruzAssuntos|join|desvEntrar|turmaPublica|salaPublica)/;
 
 const ESPERAS_MS = [1200, 2500, 5000, 8000];
+
+/**
+ * Às vezes o Apps Script "engole" uma requisição e ela fica pendurada por minutos. Depois deste prazo a chamada é
+ * cancelada e repetida. As gravações levam um id (rid): o servidor v38+ guarda a resposta pelo id e, se a mesma
+ * gravação chegar de novo, devolve a resposta guardada em vez de gravar duas vezes.
+ */
+let PRAZO_MS = 15000;
+const PRAZO_LONGO_MS = 40000;
+const LONGAS = /^(createRoom|createDesvRoom|bancoImport|cruzBancoImport|turmaAnalise|turmaNotas)$/;
+/** Só para testes: troca o prazo de espera de cada tentativa. */
+export function _setPrazoCtf(ms: number) { PRAZO_MS = ms; }
+const novoRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 let esperaTeste = (ms: number) => new Promise<void>((r) => setTimeout(r, ms + Math.random() * 600));
 /** Só para testes: troca a espera entre tentativas. */
 export function _setEsperaCtf(fn: (ms: number) => Promise<void>) { esperaTeste = fn; }
@@ -78,27 +88,43 @@ export async function ctfCall<T>(action: string, payload: Record<string, unknown
     throw new Error('O backend do CTF ainda não foi configurado. Peça o link de convite ao professor.');
   }
   let ultimo: Error = new Error('Falha ao falar com o servidor.');
+  const rid = novoRid();
+  const prazo = LONGAS.test(action) ? Math.max(PRAZO_MS, PRAZO_LONGO_MS) : PRAZO_MS;
   for (let tentativa = 0; tentativa <= ESPERAS_MS.length; tentativa++) {
     if (tentativa > 0) await esperaTeste(ESPERAS_MS[tentativa - 1]);
-    let res: Response;
-    try {
-      // text/plain evita o preflight CORS, que o Apps Script não responde
-      res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, ...payload }),
-        redirect: 'follow',
-      });
-    } catch {
-      ultimo = new Error('Sem conexão com o servidor do CTF. Verifique a internet e tente de novo.');
-      if (REPETIVEL.test(action)) continue;
-      throw ultimo;
-    }
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let estourou = false;
+    const relogio = setTimeout(() => { estourou = true; ctl?.abort(); }, prazo);
     let data: any;
     try {
-      data = await res.json();
-    } catch {
-      throw new Error('Resposta inesperada do servidor. Confira se o Web App está publicado para "Qualquer pessoa".');
+      let res: Response;
+      try {
+        // text/plain evita o preflight CORS, que o Apps Script não responde
+        res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload, rid }),
+          redirect: 'follow',
+          signal: ctl?.signal,
+        });
+      } catch {
+        ultimo = estourou
+          ? new Error('O servidor demorou demais para responder. Tente de novo em instantes.')
+          : new Error('Sem conexão com o servidor do CTF. Verifique a internet e tente de novo.');
+        // com o rid, repetir uma gravação é seguro (o servidor não grava duas vezes)
+        continue;
+      }
+      try {
+        data = await res.json();
+      } catch {
+        if (estourou) {
+          ultimo = new Error('O servidor demorou demais para responder. Tente de novo em instantes.');
+          continue;
+        }
+        throw new Error('Resposta inesperada do servidor. Confira se o Web App está publicado para "Qualquer pessoa".');
+      }
+    } finally {
+      clearTimeout(relogio);
     }
     if (data && data.error) {
       const msg = String(data.error);

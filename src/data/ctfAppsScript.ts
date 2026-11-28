@@ -52,7 +52,7 @@ function fail(msg) {
 }
 
 function doGet(e) {
-  return out({ ok: true, servico: 'Trilha Rali', versao: 37, revisao: '__REVISAO__' });
+  return out({ ok: true, servico: 'Trilha Rali', versao: 38, revisao: '__REVISAO__' });
 }
 
 // ===== BACKUP SEMANAL =====
@@ -86,12 +86,22 @@ function doPost(e) {
   }
   var lock = null;
   ROWS_MEMO = {};
+  // v38: o site repete a chamada quando ela fica pendurada; com o mesmo rid, devolve a resposta ja guardada
+  var rid = /^[A-Za-z0-9]{8,40}$/.test(String(req.rid || '')) ? 'rid:' + req.rid : '';
+  delete req.rid;
   try {
     if (WRITE_ACTIONS[req.action]) {
       lock = LockService.getScriptLock();
       lock.waitLock(25000);
     }
-    return out(route(req));
+    var cache = rid ? CacheService.getScriptCache() : null;
+    var guardada = cache ? cache.get(rid) : null;
+    if (guardada) return ContentService.createTextOutput(guardada).setMimeType(ContentService.MimeType.JSON);
+    var texto = JSON.stringify(route(req));
+    if (cache && texto.length < 90000) {
+      try { cache.put(rid, texto, 600); } catch (e) { /* cache cheio: segue sem guardar */ }
+    }
+    return ContentService.createTextOutput(texto).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return out({ error: err && err.userMessage ? err.message : 'Erro no servidor: ' + err });
   } finally {
@@ -2633,5 +2643,5 @@ function revisaoDe(texto: string): string {
 
 /** Revisão que o site espera do servidor. O doGet do script publicado devolve a mesma revisão. */
 export const REVISAO_SCRIPT = revisaoDe(SCRIPT_BASE);
-export const VERSAO_SCRIPT = 37;
+export const VERSAO_SCRIPT = 38;
 export const CTF_APPS_SCRIPT = SCRIPT_BASE.replace('__REVISAO__', REVISAO_SCRIPT);
