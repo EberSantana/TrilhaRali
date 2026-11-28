@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Lock, Play, ShieldCheck, Star, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowLeft, Lock, Play, ShieldCheck, Star, TrendingUp, Trophy } from 'lucide-react';
 import { useTheme } from '../utils/theme';
 import { HubBar } from './common/HubBar';
 import heroImg from '../assets/hub-hero.webp';
@@ -21,44 +21,44 @@ export const URL_PORTAL = 'https://ebersantana.github.io/disciplinas/portal.html
 
 /* Cores fixas (hex) para não sofrer o remapeamento do tema claro. */
 const JOGOS = [
-  { id: 'rali', titulo: 'Rali NFC', sub: 'Desafios com tecnologia NFC', claro: { c: '#0E9F45', f: '#E6F8EC' }, escuro: { c: '#3BE37A' } },
-  { id: 'ctf', titulo: 'CTF Online', sub: 'Capture as bandeiras', claro: { c: '#E8590C', f: '#FFF1E2' }, escuro: { c: '#FB923C' } },
-  { id: 'cruz', titulo: 'Cruzada Online', sub: 'Conhecimento de forma divertida', claro: { c: '#1D6FE0', f: '#E4F0FF' }, escuro: { c: '#60A5FA' } },
-  { id: 'desv', titulo: 'Desvendando', sub: 'Investigue, analise e resolva', claro: { c: '#7C3AED', f: '#F1EAFF' }, escuro: { c: '#A78BFA' } },
-  { id: 'quem', titulo: 'Quem sou eu?', sub: 'Adivinhe o conceito pelas dicas', claro: { c: '#E11D48', f: '#FFE4EA' }, escuro: { c: '#FB7185' } },
+  { id: 'rali', modo: 'Em equipe', titulo: 'Rali NFC', sub: 'Desafios com tecnologia NFC', claro: { c: '#0E9F45', f: '#E6F8EC' }, escuro: { c: '#3BE37A' } },
+  { id: 'ctf', modo: 'Individual ou dupla', titulo: 'CTF Online', sub: 'Capture as bandeiras', claro: { c: '#E8590C', f: '#FFF1E2' }, escuro: { c: '#FB923C' } },
+  { id: 'cruz', modo: 'Individual', titulo: 'Cruzada Online', sub: 'Conhecimento de forma divertida', claro: { c: '#1D6FE0', f: '#E4F0FF' }, escuro: { c: '#60A5FA' } },
+  { id: 'desv', modo: 'Em dupla', titulo: 'Desvendando', sub: 'Investigue, analise e resolva', claro: { c: '#7C3AED', f: '#F1EAFF' }, escuro: { c: '#A78BFA' } },
+  { id: 'quem', modo: 'Individual', titulo: 'Quem sou eu?', sub: 'Adivinhe o conceito pelas dicas', claro: { c: '#E11D48', f: '#FFE4EA' }, escuro: { c: '#FB7185' } },
 ] as const;
 
-const Icone: React.FC<{ id: string }> = ({ id }) => {
+const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }) => {
   if (id === 'rali')
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="h-12 w-12 shrink-0" aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`${tam} shrink-0`} aria-hidden>
         <circle cx="12" cy="12" r="2.2" fill="currentColor" />
         <path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" />
       </svg>
     );
   if (id === 'ctf')
     return (
-      <svg viewBox="0 0 24 24" className="h-12 w-12 shrink-0" aria-hidden>
+      <svg viewBox="0 0 24 24" className={`${tam} shrink-0`} aria-hidden>
         <path fill="currentColor" d="M5 3h1.8v18H5z" />
         <path fill="currentColor" d="M7 4c3-1.6 5.5 1.8 9 .4 1.3-.5 3-.4 4 .2-1 2.1-1 4.5 0 6.6-2.6-1.2-5.6 1.2-9 .2-1.6-.5-3-.4-4 .2z" />
       </svg>
     );
   if (id === 'cruz')
     return (
-      <svg viewBox="0 0 24 24" className="h-12 w-12 shrink-0" aria-hidden>
+      <svg viewBox="0 0 24 24" className={`${tam} shrink-0`} aria-hidden>
         <path fill="currentColor" d="M9 2.5a2.5 2.5 0 0 1 2.5 2.5v1H15a1.5 1.5 0 0 1 1.5 1.5V11h1a2.5 2.5 0 1 1 0 5h-1v3.5A1.5 1.5 0 0 1 15 21h-3.5v-1a2.5 2.5 0 1 0-5 0v1H3a1.5 1.5 0 0 1-1.5-1.5V16H3a2.5 2.5 0 1 0 0-5H1.5V7.5A1.5 1.5 0 0 1 3 6h3.5V5A2.5 2.5 0 0 1 9 2.5z" />
       </svg>
     );
   if (id === 'quem')
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-12 w-12 shrink-0" aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className={`${tam} shrink-0`} aria-hidden>
         <circle cx="12" cy="12" r="9.5" />
         <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4" />
         <circle cx="12" cy="17.6" r="0.6" fill="currentColor" />
       </svg>
     );
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="h-12 w-12 shrink-0" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className={`${tam} shrink-0`} aria-hidden>
       <circle cx="10" cy="10" r="6.5" />
       <path d="m15 15 6 6" />
     </svg>
@@ -110,7 +110,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
           <span className="h-7 w-1.5 rounded-full" style={{ background: '#00A844' }} />
           <h2 className="text-xl font-extrabold sm:text-2xl" style={{ color: tinta }}>Escolha o jogo</h2>
         </div>
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="Jogos">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5" aria-label="Jogos">
           {JOGOS.map((j) => {
             const cor = claro ? j.claro.c : j.escuro.c;
             return (
@@ -118,25 +118,20 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
                 key={j.id}
                 type="button"
                 onClick={abrir[j.id]}
-                className="group relative flex min-h-[92px] items-start sm:min-h-[128px] gap-3.5 xl:flex-col xl:gap-2 rounded-[18px] p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2"
-                style={{
-                  background: claro ? j.claro.f : `color-mix(in srgb, ${cor} 14%, ${painel})`,
-                  border: `1px solid color-mix(in srgb, ${cor} 22%, transparent)`,
-                  color: cor,
-                  outlineColor: cor,
-                }}
+                className="group flex flex-col overflow-hidden rounded-2xl text-left transition duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2"
+                style={{ background: painel, border: `1px solid ${borda}`, outlineColor: cor, boxShadow: '0 1px 2px rgba(15,23,42,.05)' }}
               >
-                <Icone id={j.id} />
-                <span className="min-w-0 pr-8">
-                  <span className="block text-xl font-extrabold leading-tight" style={{ color: tinta }}>{j.titulo}</span>
-                  <span className="mt-1 block text-[15px] leading-snug" style={{ color: tinta2 }}>{j.sub}</span>
+                <span className="relative grid h-24 w-full place-items-center overflow-hidden sm:h-28" style={{ background: claro ? j.claro.c : `color-mix(in srgb, ${cor} 55%, #0B1220)`, color: '#FFFFFF' }}>
+                  <span className="transition duration-300 group-hover:scale-110"><Icone id={j.id} tam="h-11 w-11" /></span>
+                  {j.id === 'quem' && <span className="absolute right-2.5 top-2.5 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-bold" style={{ color: j.claro.c }}>Novo</span>}
                 </span>
-                <span
-                  className="absolute bottom-3.5 right-3.5 grid h-8 w-8 place-items-center rounded-full shadow transition group-hover:translate-x-0.5"
-                  style={{ background: painel, color: cor }}
-                  aria-hidden
-                >
-                  <ArrowRight className="h-4 w-4" />
+                <span className="flex flex-1 flex-col p-4">
+                  <span className="block text-lg font-extrabold leading-tight sm:text-xl" style={{ color: tinta }}>{j.titulo}</span>
+                  <span className="mt-1 block flex-1 text-sm leading-snug" style={{ color: tinta2 }}>{j.sub}</span>
+                  <span className="mt-4 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold" style={{ color: tinta2 }}>{j.modo}</span>
+                    <span className="rounded-lg px-3 py-1.5 text-sm font-extrabold text-[#FFFFFF] transition group-hover:brightness-110" style={{ background: j.claro.c }}>Jogar</span>
+                  </span>
                 </span>
               </button>
             );
