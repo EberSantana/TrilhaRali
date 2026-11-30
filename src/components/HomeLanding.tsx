@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowLeft, Lock, Play, ShieldCheck, Star, TrendingUp, Trophy } from 'lucide-react';
+import { Star, TrendingUp, Trophy } from 'lucide-react';
 import { useTheme } from '../utils/theme';
-import { HubBar } from './common/HubBar';
+import { HubSide } from './common/HubSide';
 import heroImg from '../assets/hub-hero.webp';
 
 interface HomeLandingProps {
@@ -17,7 +17,7 @@ interface HomeLandingProps {
 /** Página inicial do Trilha Rali HUB (portal de estudos): esta área de jogos faz parte dele. */
 export const URL_HUB = 'https://ebersantana.github.io/disciplinas/';
 /** Mini portal com os dois ambientes (Estudos e Jogos). */
-export const URL_PORTAL = 'https://ebersantana.github.io/disciplinas/portal.html';
+export const URL_PORTAL = 'https://ebersantana.github.io/disciplinas/';
 
 /* Cores fixas (hex) para não sofrer o remapeamento do tema claro. */
 const JOGOS = [
@@ -74,43 +74,38 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
   const borda = claro ? '#D5DBE3' : '#22324D';
 
   return (
-    <div className="flex w-full flex-col">
-      <HubBar isTeacher={isTeacher} onOpenTeacher={onOpenTeacher} />
+    <HubSide
+      isTeacher={isTeacher}
+      onOpenTeacher={onOpenTeacher}
+      jogos={JOGOS.map((j) => ({ id: j.id, titulo: j.titulo, cor: claro ? j.claro.c : j.escuro.c, icone: <Icone id={j.id} tam="h-5 w-5" />, abrir: abrir[j.id] }))}
+    >
 
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-8 sm:py-7">
         {/* Faixa principal */}
         <section
-          className="relative grid items-center gap-2 overflow-hidden rounded-[22px] py-7 pl-6 pr-4 sm:pl-10 md:grid-cols-[1.05fr_1fr]"
+          className="relative grid items-center gap-2 overflow-hidden rounded-[18px] py-4 pl-5 pr-4 sm:pl-8 md:grid-cols-[1.4fr_1fr]"
           style={{
             background: claro
               ? 'linear-gradient(115deg,#F2FBF4 0%,#E3F7E8 48%,#7EE2A0 75%,#22C55E 100%)'
               : 'linear-gradient(115deg,#0F2A1F 0%,#0E3A27 50%,#0E6B3A 80%,#16A34A 100%)',
-            boxShadow: '0 8px 24px rgba(0,120,53,.14)',
           }}
         >
           <div>
-            <h1 className="flex flex-wrap items-center gap-2.5 text-4xl font-black italic leading-none sm:text-5xl" style={{ color: tinta }}>
+            <h1 className="flex flex-wrap items-center gap-2.5 text-[26px] font-black italic leading-none sm:text-[34px]" style={{ color: tinta }}>
               Jogos e Desafios
             </h1>
-            <p className="mb-5 mt-3 max-w-md text-base leading-snug sm:text-lg" style={{ color: claro ? '#1E293B' : '#E2E8F0' }}>
+            <p className="mt-1.5 max-w-md text-base leading-snug" style={{ color: claro ? '#1E293B' : '#E2E8F0' }}>
               Fixe o que estudou jogando: capture bandeiras, resolva cruzadas, desvende casos e descubra quem é quem com a turma.
             </p>
-            <a
-              href="#jogos"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-lg font-extrabold text-[#FFFFFF] shadow-lg transition hover:brightness-110"
-              style={{ background: 'linear-gradient(90deg,#008A3A,#00A844)' }}
-            >
-              <Play className="h-4 w-4 fill-[#FACC15] text-[#FACC15]" /> Escolher jogo
-            </a>
           </div>
-          <img src={heroImg} alt="" className="hidden max-h-[260px] w-full object-contain object-right md:block" />
+          <img src={heroImg} alt="" className="hidden max-h-[120px] w-full object-contain object-right md:block" />
         </section>
 
-        <div id="jogos" className="mb-3 mt-7 flex items-center gap-3 scroll-mt-4">
+        <div id="jogos" className="mb-3 mt-6 flex items-center gap-3 scroll-mt-4">
           <span className="h-7 w-1.5 rounded-full" style={{ background: '#00A844' }} />
           <h2 className="text-xl font-extrabold sm:text-2xl" style={{ color: tinta }}>Escolha o jogo</h2>
         </div>
-        <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5" aria-label="Jogos">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 min-[1360px]:grid-cols-5" aria-label="Jogos">
           {JOGOS.map((j) => {
             const cor = claro ? j.claro.c : j.escuro.c;
             return (
@@ -158,6 +153,6 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
           ))}
         </section>
       </div>
-    </div>
+    </HubSide>
   );
 };

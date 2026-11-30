@@ -6,7 +6,8 @@ import logoClaro from '../../assets/logo-hub.png';
 import logoEscuro from '../../assets/logo-hub-escuro.png';
 
 export const URL_ESTUDOS = 'https://ebersantana.github.io/disciplinas/';
-export const URL_PORTAL_HUB = 'https://ebersantana.github.io/disciplinas/portal.html';
+/** O logo leva ao início do HUB (login ou painel do aluno). */
+export const URL_PORTAL_HUB = 'https://ebersantana.github.io/disciplinas/';
 
 interface HubBarProps {
   isTeacher: boolean;
