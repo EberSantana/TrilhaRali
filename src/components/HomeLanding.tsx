@@ -68,10 +68,10 @@ const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }
 export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali, onOpenCtf, onOpenCruz, onOpenDesv, onOpenQuem, onOpenTeacher }) => {
   const claro = useTheme() === 'claro';
   const abrir: Record<string, () => void> = { rali: onOpenRali, ctf: onOpenCtf, cruz: onOpenCruz, desv: onOpenDesv, quem: onOpenQuem };
-  const tinta = claro ? '#0F172A' : '#F1F5F9';
-  const tinta2 = claro ? '#334155' : '#CBD5E1';
-  const painel = claro ? '#FFFFFF' : '#0F1E36';
-  const borda = claro ? '#D5DBE3' : '#22324D';
+  const tinta = claro ? 'var(--ink,#0F172A)' : 'var(--ink,#F1F5F9)';
+  const tinta2 = claro ? 'var(--ink-2,#334155)' : 'var(--ink-2,#CBD5E1)';
+  const painel = claro ? 'var(--panel,#FFFFFF)' : 'var(--panel,#0F1E36)';
+  const borda = claro ? 'var(--line,#D5DBE3)' : 'var(--line,#22324D)';
 
   return (
     <HubSide
@@ -86,8 +86,8 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
           className="relative grid items-center gap-2 overflow-hidden rounded-[18px] py-4 pl-5 pr-4 sm:pl-8 md:grid-cols-[1.4fr_1fr]"
           style={{
             background: claro
-              ? 'linear-gradient(115deg,#F2FBF4 0%,#E3F7E8 48%,#7EE2A0 75%,#22C55E 100%)'
-              : 'linear-gradient(115deg,#0F2A1F 0%,#0E3A27 50%,#0E6B3A 80%,#16A34A 100%)',
+              ? 'linear-gradient(115deg,var(--panel,#F2FBF4) 0%,var(--accent-soft,#E3F7E8) 48%,color-mix(in srgb,var(--accent,#22C55E) 45%,#fff) 78%,color-mix(in srgb,var(--accent,#22C55E) 80%,#fff) 100%)'
+              : 'linear-gradient(115deg,var(--panel,#0F2A1F) 0%,var(--accent-soft,#0E3A27) 50%,color-mix(in srgb,var(--accent,#0E6B3A) 55%,#000) 80%,color-mix(in srgb,var(--accent,#16A34A) 75%,#000) 100%)',
           }}
         >
           <div>
@@ -102,7 +102,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
         </section>
 
         <div id="jogos" className="mb-3 mt-6 flex items-center gap-3 scroll-mt-4">
-          <span className="h-7 w-1.5 rounded-full" style={{ background: '#00A844' }} />
+          <span className="h-7 w-1.5 rounded-full" style={{ background: 'var(--accent,#00A844)' }} />
           <h2 className="text-xl font-extrabold sm:text-2xl" style={{ color: tinta }}>Escolha o jogo</h2>
         </div>
         <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 min-[1360px]:grid-cols-5" aria-label="Jogos">
@@ -139,7 +139,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
           aria-label="Como funciona"
         >
           {[
-            { i: <Star className="h-5 w-5" style={{ color: '#00A844' }} />, t: 'Aprenda', d: 'com jogos e desafios' },
+            { i: <Star className="h-5 w-5" style={{ color: 'var(--accent,#00A844)' }} />, t: 'Aprenda', d: 'com jogos e desafios' },
             { i: <TrendingUp className="h-5 w-5" style={{ color: '#1D6FE0' }} />, t: 'Acompanhe', d: 'seu XP e o ranking da sala' },
             { i: <Trophy className="h-5 w-5" style={{ color: '#EAB308' }} />, t: 'Conquiste', d: 'bandeiras bronze, prata e ouro' },
           ].map((x) => (

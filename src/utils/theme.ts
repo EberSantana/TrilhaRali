@@ -48,8 +48,26 @@ export function applyServerTheme(tema: unknown) {
   if (isTheme(tema)) setTheme(tema);
 }
 
+/** Quando o aluno escolhe um tema em Ajustes (aparencia.js), o app acompanha o esquema claro/escuro dele. */
+function seguirAjustes() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const aplicar = () => {
+    const esq = root.getAttribute('data-a11y-esq');
+    if (!root.hasAttribute('data-a11y-pintar') || (esq !== 'claro' && esq !== 'escuro')) return;
+    if (esq !== current) {
+      current = esq;
+      paint();
+      listeners.forEach((l) => l());
+    }
+  };
+  new MutationObserver(aplicar).observe(root, { attributes: true, attributeFilter: ['data-a11y-esq', 'data-a11y-pintar'] });
+  aplicar();
+}
+
 export function initTheme() {
   paint();
+  seguirAjustes();
 }
 
 const subscribe = (cb: () => void) => {

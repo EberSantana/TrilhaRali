@@ -26,9 +26,9 @@ export const HubBar: React.FC<HubBarProps> = ({ isTeacher, atual, onJogos, onOpe
   const claro = useTheme() === 'claro';
   const perfil = usePerfilHub();
   const c = claro
-    ? { painel: '#FFFFFF', borda: '#D5DBE3', tinta: '#0F172A', tinta2: '#475467', verde: '#007A35', soft: '#E3F7E8' }
-    : { painel: '#0F1E36', borda: '#22324D', tinta: '#F1F5F9', tinta2: '#B8C4D6', verde: '#3BE37A', soft: '#0E3A27' };
-  const link = 'items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-[#00A844]';
+    ? { painel: 'var(--panel,#FFFFFF)', borda: 'var(--line,#D5DBE3)', tinta: 'var(--ink,#0F172A)', tinta2: 'var(--ink-2,#475467)', verde: 'var(--accent,#007A35)', soft: 'var(--accent-soft,#E3F7E8)' }
+    : { painel: 'var(--panel,#0F1E36)', borda: 'var(--line,#22324D)', tinta: 'var(--ink,#F1F5F9)', tinta2: 'var(--ink-2,#B8C4D6)', verde: 'var(--accent,#3BE37A)', soft: 'var(--accent-soft,#0E3A27)' };
+  const link = 'items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent,#00A844)]';
   const iniciais = perfil ? perfil.apelido.slice(0, 1).toUpperCase() : '';
   return (
     <div className="sticky top-0 z-40" style={{ background: c.painel, borderBottom: `1px solid ${c.borda}` }}>
@@ -73,7 +73,7 @@ export const HubBar: React.FC<HubBarProps> = ({ isTeacher, atual, onJogos, onOpe
               className="hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-bold sm:inline-flex"
               style={{ background: c.soft, color: c.tinta }}
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-black text-[#FFFFFF]" style={{ background: 'linear-gradient(135deg,#22C55E,#007A35)' }} aria-hidden>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-black text-[var(--accent-ink,#FFFFFF)]" style={{ background: 'linear-gradient(135deg,color-mix(in srgb,var(--accent,#22C55E) 80%,#fff),var(--accent,#007A35))' }} aria-hidden>
                 {iniciais}
               </span>
               <span className="max-w-[9rem] truncate">{perfil.apelido}</span>
@@ -82,8 +82,8 @@ export const HubBar: React.FC<HubBarProps> = ({ isTeacher, atual, onJogos, onOpe
           <button
             type="button"
             onClick={onOpenTeacher}
-            className={`${link} inline-flex shrink-0 text-[#FFFFFF] hover:brightness-110 hover:opacity-100`}
-            style={{ background: 'linear-gradient(90deg,#008A3A,#00A844)' }}
+            className={`${link} inline-flex shrink-0 text-[var(--accent-ink,#FFFFFF)] hover:brightness-110 hover:opacity-100`}
+            style={{ background: 'linear-gradient(90deg,color-mix(in srgb,var(--accent,#008A3A) 88%,#000),var(--accent,#00A844))' }}
           >
             {isTeacher ? <ShieldCheck className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
             <span className="hidden sm:inline">Área do professor</span>
