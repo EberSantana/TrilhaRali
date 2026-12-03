@@ -31,8 +31,8 @@ export const HubSide: React.FC<Props> = ({ jogos, isTeacher, onOpenTeacher, chil
   const perfil = usePerfilHub();
   const [aberto, setAberto] = useState(false);
   const c = claro
-    ? { painel: '#FFFFFF', borda: '#D5DBE3', tinta: '#0F172A', tinta2: '#475467', sep: '#64748B' }
-    : { painel: '#0F1E36', borda: '#22324D', tinta: '#F1F5F9', tinta2: '#B8C4D6', sep: '#94A3B8' };
+    ? { painel: 'var(--panel,#FFFFFF)', borda: 'var(--line,#D5DBE3)', tinta: 'var(--ink,#0F172A)', tinta2: 'var(--ink-2,#475467)', sep: 'var(--muted,#64748B)' }
+    : { painel: 'var(--panel,#0F1E36)', borda: 'var(--line,#22324D)', tinta: 'var(--ink,#F1F5F9)', tinta2: 'var(--ink-2,#B8C4D6)', sep: 'var(--muted,#94A3B8)' };
 
   useEffect(() => {
     if (!aberto) return;
@@ -41,14 +41,14 @@ export const HubSide: React.FC<Props> = ({ jogos, isTeacher, onOpenTeacher, chil
     return () => window.removeEventListener('keydown', esc);
   }, [aberto]);
 
-  const item = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-4 text-left text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-[#00A844]';
+  const item = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-4 text-left text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent,#00A844)]';
   const menu = (
     <>
       <a href={URL_ESTUDOS} aria-label="Trilha Rali HUB, página inicial" className="mb-6 block px-2">
         <img src={claro ? logoClaro : logoEscuro} alt="Trilha Rali HUB" className="h-16 w-auto" />
       </a>
       <nav aria-label="Seções dos jogos" className="flex flex-col gap-1">
-        <a href="#/" aria-current="page" onClick={() => setAberto(false)} className={`${item} text-[#FFFFFF]`} style={{ background: 'linear-gradient(90deg,#00A844,#22C55E)', boxShadow: '0 6px 14px rgba(0,168,68,.25)' }}>
+        <a href="#/" aria-current="page" onClick={() => setAberto(false)} className={`${item} text-[var(--accent-ink,#FFFFFF)]`} style={{ background: 'linear-gradient(90deg,var(--accent,#00A844),color-mix(in srgb,var(--accent,#22C55E) 78%,#fff))', boxShadow: '0 6px 14px color-mix(in srgb,var(--accent,#00A844) 28%,transparent)' }}>
           <Home className="h-5 w-5" /> Início dos jogos
         </a>
         {jogos.map((j) => (
@@ -101,8 +101,8 @@ export const HubSide: React.FC<Props> = ({ jogos, isTeacher, onOpenTeacher, chil
           <button
             type="button"
             onClick={onOpenTeacher}
-            className="ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[#FFFFFF] transition hover:brightness-110"
-            style={{ background: 'linear-gradient(90deg,#008A3A,#00A844)' }}
+            className="ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-[var(--accent-ink,#FFFFFF)] transition hover:brightness-110"
+            style={{ background: 'linear-gradient(90deg,color-mix(in srgb,var(--accent,#008A3A) 88%,#000),var(--accent,#00A844))' }}
           >
             {isTeacher ? <ShieldCheck className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
             <span className="hidden sm:inline">Área do professor</span>

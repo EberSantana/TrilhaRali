@@ -146,3 +146,24 @@ html { font-size: 17px; }
 .hub-faixa { border-radius: 22px; padding: 18px 24px; background: linear-gradient(115deg,#F2FBF4 0%,#E3F7E8 60%,#BDEFCD 100%); box-shadow: 0 8px 24px rgba(0,120,53,.12); }
 :root[data-theme="escuro"] .hub-faixa { background: linear-gradient(115deg,#0F2A1F 0%,#0E3A27 60%,#145A34 100%); }
 .hub-faixa p { color: var(--color-slate-300); }
+
+/* ===== Cores do portal: o aluno escolhe o tema em Ajustes (aparencia.js) e o app acompanha =====
+   O esquema claro/escuro vem do Ajustes (theme.ts); aqui a paleta passa a usar as cores do tema escolhido. */
+html[data-a11y-pintar][data-theme]{
+  --color-slate-100:var(--ink);--color-slate-200:var(--ink);--color-slate-300:var(--ink-2);
+  --color-slate-400:var(--muted);--color-slate-500:var(--muted);
+  --color-slate-600:color-mix(in srgb,var(--muted) 45%,var(--line));--color-slate-700:var(--line);
+  --color-slate-800:color-mix(in srgb,var(--line) 70%,var(--panel));--color-slate-900:var(--panel);--color-slate-950:var(--bg);
+  --color-emerald-400:var(--accent);--color-emerald-300:var(--accent);--color-emerald-200:var(--accent);--color-emerald-100:var(--accent-soft);
+  --color-emerald-500:var(--accent);--color-emerald-600:var(--accent);--color-emerald-700:var(--accent);
+  --color-emerald-800:color-mix(in srgb,var(--accent) 40%,var(--panel));--color-emerald-900:color-mix(in srgb,var(--accent) 24%,var(--panel));--color-emerald-950:color-mix(in srgb,var(--accent) 12%,var(--panel));
+}
+html[data-a11y-pintar][data-theme="escuro"]{
+  --color-emerald-200:color-mix(in srgb,var(--accent) 55%,#fff);--color-emerald-300:color-mix(in srgb,var(--accent) 75%,#fff);
+}
+html[data-a11y-pintar][data-theme="claro"]{
+  --color-white:var(--ink);
+  --color-emerald-500:color-mix(in srgb,var(--accent) 55%,#fff);--color-emerald-600:color-mix(in srgb,var(--accent) 60%,#fff);--color-emerald-700:color-mix(in srgb,var(--accent) 65%,#fff);
+}
+html[data-a11y-pintar] body{background:var(--bg);color:var(--ink)}
+html[data-a11y-pintar] .hub-faixa{background:linear-gradient(115deg,var(--panel) 0%,var(--accent-soft) 100%)}
