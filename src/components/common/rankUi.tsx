@@ -13,8 +13,13 @@ export const MEDAL = [
   { from: '#f6b57a', to: '#b8672a', ring: '#d58a4c', ink: '#3a1d06' },
 ] as const;
 
+/** Palavras genéricas que não ajudam a diferenciar ("Equipe A" e "Equipe B" virariam as duas "EA"/"EB"). */
+const GENERICAS = /^(equipe|time|grupo|dupla|turma)$/i;
+
 export function initials(nome: string): string {
-  const parts = nome.trim().split(/\s+/).filter(Boolean);
+  // só letras e números contam: "(Alpha)" vira "Alpha" e não "("
+  let parts = nome.trim().split(/\s+/).map((p) => p.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (parts.length > 1 && GENERICAS.test(parts[0])) parts = parts.slice(1);
   if (parts.length === 0) return '?';
   const first = Array.from(parts[0])[0] || '?';
   const second = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] || '' : '';

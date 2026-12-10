@@ -1,7 +1,8 @@
 import { registrarXpJogo } from '../../utils/xpHub';
 import { AvisoPerfilHub, BotaoEntrarHub, usePerfilHub } from '../common/PerfilHub';
 import { lerPerfilHub, nomeNaLista } from '../../utils/perfilHub';
-import { useSalaPublica } from '../../utils/turmasApi';
+import { useSalaPublicaEstado } from '../../utils/turmasApi';
+import { useDemorando } from '../../utils/useDemorando';
 import { marcarUso, sessaoParada } from '../../utils/sessaoUso';
 import { ConfirmaQuem } from '../common/ConfirmaQuem';
 import { CabineDupla } from '../turmas/CabineDupla';
@@ -75,7 +76,8 @@ export const CtfStudent: React.FC<{ modulo?: Modulo }> = ({ modulo = 'ctf' }) =>
   const [session, setSession] = useState(getStudentSession);
   const [conferir, setConferir] = useState(() => !!getStudentSession() && sessaoParada('ctf'));
   const [token, setToken] = useState(() => link.current.token || '');
-  const salaInfo = useSalaPublica(token);
+  const { info: salaInfo, erro: erroSala, tentarDeNovo: buscarSalaDeNovo } = useSalaPublicaEstado(token);
+  const salaDemorando = useDemorando(!salaInfo && !erroSala && token.trim().length === 6);
   const turmaSala = salaInfo?.turma ?? null;
   const papeisSala = modulo === 'ctf' ? salaInfo?.papeis ?? '' : '';
   const [cabine, setCabine] = useState('');
@@ -305,7 +307,16 @@ export const CtfStudent: React.FC<{ modulo?: Modulo }> = ({ modulo = 'ctf' }) =>
                     <p className="text-sm text-slate-400">Digite o token da sala para aparecer a lista da sua turma.</p>
                   ) : (
                     <>
-                      {!salaInfo && <p className="text-xs text-slate-500">Procurando a turma da sala…</p>}
+                      {!salaInfo && erroSala ? (
+                        <div role="alert" className="space-y-1.5 rounded-lg border border-rose-500/40 bg-rose-950/50 p-2">
+                          <p className="text-xs text-rose-200">{erroSala} Confira o token ou digite o seu nome abaixo.</p>
+                          <button type="button" onClick={buscarSalaDeNovo} className="text-xs font-bold text-rose-300 underline underline-offset-2">Tentar de novo</button>
+                        </div>
+                      ) : !salaInfo ? (
+                        <p className="text-xs text-slate-500" aria-live="polite">
+                          Procurando a turma da sala…{salaDemorando && ' Está demorando: se a lista não aparecer, digite o seu nome abaixo.'}
+                        </p>
+                      ) : null}
                       <input
                         value={nome}
                         onChange={(e) => setNome(e.target.value)}

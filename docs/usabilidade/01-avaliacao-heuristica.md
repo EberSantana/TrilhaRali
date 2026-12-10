@@ -21,7 +21,9 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 
 ## Problemas encontrados
 
-### H-01 · Busca da turma fica em "Procurando…" para sempre (severidade 3)
+### H-01 · Busca da turma fica em "Procurando…" para sempre (severidade 3) · ✅ corrigido
+
+> **Correção:** depois de 5 s aparece "Está demorando: se a lista não aparecer, digite o seu nome abaixo.". Se a busca falhar (sem conexão ou token errado), aparece o motivo e o botão **Tentar de novo**. A busca também deixou de engolir o erro "sala não encontrada", que antes deixava a tela em "Procurando…" para sempre.
 
 **Onde:** CTF Online, Cruzada Online e Quem sou eu? (tela de entrada).
 **O que acontece:** ao digitar o token, aparece "Procurando a turma da sala…". Com o servidor fora, a mensagem continuou na tela por mais de **70 segundos**, sem erro e sem botão de tentar de novo. Existe um campo "Digite o seu nome" logo abaixo, mas nada diz ao aluno que ele pode usá-lo.
@@ -31,16 +33,22 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 
 ![CTF procurando turma](img/03-ctf-procurando-turma.png)
 
-### H-02 · Treino livre da Cruzada fica em "Carregando disciplinas…" (severidade 3)
+### H-02 · Treino livre da Cruzada: espera longa sem explicação e erro sem saída (severidade 2) · ✅ corrigido
+
+> **Correção:** depois de 5 s aparece "A conexão está lenta; continuamos tentando.", e o erro agora tem o botão **Tentar de novo**.
+>
+> **Retificação:** na primeira versão deste relatório, escrevi que a lista "nunca aparece". Medindo com mais calma, o erro aparece depois de cerca de 17 s (o app tenta 5 vezes antes de desistir). Por isso a severidade caiu de 3 para 2.
 
 **Onde:** Cruzada Online › Treino livre.
-**O que acontece:** mesma situação do H-01. Sem servidor, a lista nunca aparece e o botão **Gerar cruzada** continua visível, sem dizer por que não funciona.
+**O que acontece:** sem servidor, ficam cerca de 17 s em "Carregando disciplinas…" sem explicação. Depois aparece um erro, mas sem botão para tentar de novo: o aluno precisa recarregar a página.
 **Heurísticas:** 1, 9.
 **Sugestão:** estado de erro com explicação e **Tentar de novo**. Desabilitar **Gerar cruzada** com o motivo escrito ao lado.
 
 ![Cruzada carregando](img/04-cruzada-carregando.png)
 
-### H-03 · Entrada do Rali: cerca de 20 s só com o ícone girando, e erro fala em "CTF" (severidade 3)
+### H-03 · Entrada do Rali: cerca de 20 s só com o ícone girando, e erro fala em "CTF" (severidade 3) · ✅ corrigido
+
+> **Correção:** depois de 5 s, o botão passa a dizer "Conectando ao servidor…". A mensagem de erro agora é "Sem conexão com o servidor. Verifique a internet e tente de novo." e vale para todos os jogos.
 
 **Onde:** Rali NFC › Entrar na sala.
 **O que acontece:** o botão mostra um ícone girando e fica desabilitado (bom). Mas levou de **10 a 25 s** até aparecer o erro, sem nenhum texto de progresso. Quando o erro aparece, diz **"Sem conexão com o servidor do CTF"**, embora o aluno esteja no **Rali**.
@@ -50,7 +58,9 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 
 ![Rali aguardando](img/02-rali-aguardando.png)
 
-### H-04 · Avatar da equipe aparece como "E(" no telão (severidade 2)
+### H-04 · Avatar da equipe aparece como "E(" no telão (severidade 2) · ✅ corrigido
+
+> **Correção:** as iniciais ignoram símbolos e palavras genéricas ("Equipe", "Time", "Grupo", "Dupla", "Turma"). "Equipe A (Alpha)" agora vira **AA**. Há testes automáticos em `src/components/common/rankUi.test.ts`.
 
 **Onde:** Telão (modo local / demonstração), Top 5.
 **O que acontece:** as iniciais são tiradas de "Equipe A (Alpha)" e viram **"E("** em todas as equipes. As cinco ficam com o mesmo avatar, que não serve para diferenciar.
@@ -128,10 +138,10 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 
 | ID | Problema | Sev. | Heurísticas |
 |---|---|:-:|---|
-| H-01 | Busca da turma sem prazo nem erro | 3 | 1, 9 |
-| H-02 | Treino livre carrega para sempre | 3 | 1, 9 |
-| H-03 | Rali: espera longa e erro fala em "CTF" | 3 | 1, 4, 9 |
-| H-04 | Avatar "E(" no telão | 2 | 4, 8 |
+| H-01 | Busca da turma sem prazo nem erro ✅ | 3 | 1, 9 |
+| H-02 | Treino livre: espera longa e erro sem saída ✅ | 2 | 1, 9 |
+| H-03 | Rali: espera longa e erro fala em "CTF" ✅ | 3 | 1, 4, 9 |
+| H-04 | Avatar "E(" no telão ✅ | 2 | 4, 8 |
 | H-05 | 326 vs 281 missões; barra cheia com 0 XP | 2 | 1, 4 |
 | H-06 | "Como jogar" diferente do formulário | 2 | 2, 4 |
 | H-07 | Muitas escolhas antes de jogar | 2 | 6, 8 |
@@ -139,5 +149,7 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 | H-09 | Modo local sem aviso de demonstração | 2 | 1 |
 | H-10 | Modal sem `role="dialog"` | 1 | Acess. |
 | H-11 | Teclado minúsculo no token | 1 | 5 |
+
+✅ = corrigido no mesmo branch, depois desta avaliação.
 
 **Padrão principal:** o app trata bem o caminho feliz, mas **falhas de conexão ficam sem resposta** (H-01 a H-03). Em laboratório com Wi-Fi instável, é o que mais deve gerar chamados de "professor, travou".

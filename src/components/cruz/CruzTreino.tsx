@@ -29,7 +29,7 @@ function lerSalvo(): Salvo | null {
 export const CruzTreino: React.FC<{ onRanking?: () => void }> = ({ onRanking }) => {
   const [salvo, setSalvo] = useState<Salvo | null>(lerSalvo);
   const [selecao, setSelecao] = useState<Selecao>({});
-  const { mapa, erro: erroAssuntos } = useCruzAssuntos();
+  const { mapa, erro: erroAssuntos, tentarDeNovo: carregarDeNovo } = useCruzAssuntos();
   const total = totalSelecionado(mapa, selecao);
   const [palavras, setPalavras] = useState(12);
   const [dicas, setDicas] = useState(30);
@@ -120,7 +120,10 @@ export const CruzTreino: React.FC<{ onRanking?: () => void }> = ({ onRanking }) 
       </div>
 
       {erroAssuntos ? (
-        <p className="text-sm text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3">Não consegui carregar as disciplinas. Confira a conexão e tente de novo.</p>
+        <div role="alert" className="space-y-2 text-sm text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3">
+          <p>Não consegui carregar as disciplinas. Confira a conexão e tente de novo.</p>
+          <button type="button" onClick={carregarDeNovo} className="font-bold text-rose-200 underline underline-offset-2">Tentar de novo</button>
+        </div>
       ) : (
         <SelecaoCruz mapa={mapa} valor={selecao} onChange={setSelecao} />
       )}
