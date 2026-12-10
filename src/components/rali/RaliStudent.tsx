@@ -1,3 +1,4 @@
+import { useDemorando } from '../../utils/useDemorando';
 import { useSalaPublica } from '../../utils/turmasApi';
 import { marcarUso, sessaoParada } from '../../utils/sessaoUso';
 import { ConfirmaQuem } from '../common/ConfirmaQuem';
@@ -43,6 +44,7 @@ export const RaliStudent: React.FC<Props> = ({ pendingTag, onTagConsumed }) => {
   const [code, setCode] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
+  const entrandoDemorado = useDemorando(busy);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [tagWanted, setTagWanted] = useState<string | null>(() => pendingTag?.tag ?? parseTagFromLocation(window.location.hash, window.location.search));
@@ -214,7 +216,7 @@ export const RaliStudent: React.FC<Props> = ({ pendingTag, onTagConsumed }) => {
           )}
           <label className="block space-y-1.5">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5 text-emerald-400" /> Token da sala</span>
-            <input value={token} onChange={(e) => setToken(e.target.value.toUpperCase())} maxLength={8} autoCapitalize="characters" autoComplete="off" placeholder="ABC234" className={`${input} text-xl font-mono font-black tracking-[0.3em] text-center text-emerald-300`} />
+            <input value={token} onChange={(e) => setToken(e.target.value.toUpperCase())} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" placeholder="ABC234" className={`${input} text-xl font-mono font-black tracking-[0.3em] text-center text-emerald-300`} />
           </label>
           <label className="block space-y-1.5">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Nome da equipe</span>
@@ -233,7 +235,7 @@ export const RaliStudent: React.FC<Props> = ({ pendingTag, onTagConsumed }) => {
           )}
           {error && <p className="text-sm text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3">{error}</p>}
           <Btn type="submit" size="lg" variant="primary" className="w-full" disabled={busy || token.trim().length < 4 || nome.trim().length < 2 || (!!turmaSala && !integrantes.trim())} icon={busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Radio className="w-5 h-5" />}>
-            Entrar na sala
+            {busy && entrandoDemorado ? 'Conectando ao servidor…' : 'Entrar na sala'}
           </Btn>
           <p className="text-[11px] text-center text-slate-500">Voltar depois com o mesmo nome de equipe continua de onde vocês pararam.</p>
         </form>

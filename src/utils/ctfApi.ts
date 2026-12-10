@@ -110,7 +110,7 @@ export async function ctfCall<T>(action: string, payload: Record<string, unknown
       } catch {
         ultimo = estourou
           ? new Error('O servidor demorou demais para responder. Tente de novo em instantes.')
-          : new Error('Sem conexão com o servidor do CTF. Verifique a internet e tente de novo.');
+          : new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.');
         // com o rid, repetir uma gravação é seguro (o servidor não grava duas vezes)
         continue;
       }

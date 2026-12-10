@@ -284,7 +284,8 @@ export const ClassroomProjector: React.FC<ClassroomProjectorProps> = ({
 
           <div className="space-y-3">
             {sortedTeams.map((team, idx) => {
-              const pct = Math.min(100, Math.max(8, (team.xp_total / maxScore) * 100));
+              // com 0 XP a barra fica vazia; com algum XP, um mínimo de 8% para continuar visível
+              const pct = team.xp_total > 0 ? Math.min(100, Math.max(8, (team.xp_total / maxScore) * 100)) : 0;
               return (
                 <div
                   key={team.id}

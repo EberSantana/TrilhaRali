@@ -11,7 +11,7 @@ Competições em equipe com etiquetas NFC, desafios individuais no estilo CTF e 
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?style=for-the-badge&logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Backend](https://img.shields.io/badge/backend-Google%20Apps%20Script-4285f4?style=for-the-badge&logo=google&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-104%20passando-2ea44f?style=for-the-badge)
+![Testes](https://img.shields.io/badge/testes-178-2ea44f?style=for-the-badge)
 
 **Instituto Federal de Sergipe (IFS) · Campus Tobias Barreto**
 Desenvolvido e mantido pelo **Prof. Eber Santana**
@@ -129,6 +129,8 @@ Todas aparecem no seletor de perguntas da sala, organizadas por disciplina e ass
 | **Total** | | **281** | | |
 
 Os pacotes de 60 missões seguem a mesma proporção: **20 fáceis (10 XP), 20 médias (20 XP) e 20 difíceis (30 XP)**. O repositório também traz 50 missões de console SQL usadas como base de testes (`consoleMissions.ts`), que não aparecem no seletor.
+
+Além das 281, a **missão RPG de Banco de Dados** ("A Saga do Reino dos Dados", `rpgMissions.ts` e `rpgConsoleMissions.ts`) traz mais **45 missões** (24 conceituais e 21 de console), pensadas para salas fase a fase. Por isso o telão do Rali local, que conta todas as missões da base, mostra **326** no total.
 
 <details>
 <summary><strong>Cobertura de Construção de Sites 1</strong> (Dicionário Técnico HTML &amp; CSS)</summary>
@@ -445,7 +447,9 @@ O mesmo padrão foi usado em Banco de Dados, Informática Básica e Construção
 npx tsx --test src/*/*.test.ts
 ```
 
-**104 testes**, organizados em:
+**178 testes**. Desses, **141** rodam sem segredo (`npm run test:sem-chave`, que é o que o CI usa); os outros conferem os gabaritos protegidos e precisam da chave do gabarito (`GABARITO_CHAVE`).
+
+Os testes estão organizados em:
 
 | Área | O que é verificado |
 |---|---|

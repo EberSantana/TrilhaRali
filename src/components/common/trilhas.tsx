@@ -22,7 +22,7 @@ export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem', { accent
     title: 'CTF Online',
     tagline: 'Individual, fase a fase',
     comoJogar: [
-      { titulo: 'Entre na sala', texto: 'Entre com o seu curso e nome (pelo HUB) e digite o token da sala.' },
+      { titulo: 'Entre na sala', texto: 'Digite o token da sala que o professor mostrou e toque no seu nome na lista da turma.' },
       { titulo: 'Resolva as fases', texto: 'Leia a pergunta e envie a resposta. Algumas pedem o Console SQL, o terminal Linux ou o laboratório.' },
       { titulo: 'Use as ferramentas', texto: 'Quando a fase citar o console ou o laboratório, abra a ferramenta logo abaixo da pergunta e investigue.' },
       { titulo: 'Suba no ranking', texto: 'Cada acerto dá XP. O Top 5 aparece no telão e o gabarito comentado é liberado pelo professor no fim.' },
@@ -58,7 +58,7 @@ export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem', { accent
     title: 'Quem sou eu?',
     tagline: 'Adivinhe o conceito pelas dicas',
     comoJogar: [
-      { titulo: 'Entre na sala', texto: 'Entre com o seu curso e nome (pelo HUB) e digite o token que o professor mostrou.' },
+      { titulo: 'Entre na sala', texto: 'Digite o token da sala que o professor mostrou e toque no seu nome na lista da turma.' },
       { titulo: 'Leia a dica', texto: 'Cada rodada é um conceito da disciplina falando de si mesmo. Você começa com uma dica só.' },
       { titulo: 'Arrisque ou peça mais', texto: 'Acertou com a primeira dica? XP cheio. Cada dica a mais tira 20% do XP da rodada.' },
       { titulo: 'Suba no ranking', texto: 'Ao acertar, aparece a explicação. Se travar, abra todas as dicas e pule: a rodada passa sem XP.' },
