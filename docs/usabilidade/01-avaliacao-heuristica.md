@@ -73,7 +73,7 @@ O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. P
 
 > **Correção:** com 0 XP, a barra da "Classificação Geral" agora fica vazia.
 >
-> **Sobre o 326:** não é defeito. O telão do Rali local conta todas as missões da base, inclusive as que ficam fora do catálogo de 281 descrito no README. Sugestão: o README pode explicar a diferença.
+> **Sobre o 326:** não é defeito. O telão do Rali local conta todas as missões da base, inclusive as que ficam fora do catálogo de 281 descrito no README. São 281 do catálogo mais as 45 missões RPG de Banco de Dados ("A Saga do Reino dos Dados"). O README agora explica a diferença.
 
 **Onde:** Telão.
 **O que acontece:** o telão mostra **"0 de 326 missões"**, enquanto o README e a página Sobre falam em **281 missões**. Na "Classificação Geral", a barra de progresso aparece **parcialmente preenchida com 0 XP**.
