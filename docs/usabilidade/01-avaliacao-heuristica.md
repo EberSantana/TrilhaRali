@@ -1,0 +1,143 @@
+# Avaliação heurística · Trilha Rali
+
+**Método:** inspeção pelas 10 heurísticas de Nielsen, com o app rodando localmente (`npm run dev`) e percorrido por script de navegador em dois tamanhos de tela: celular (Pixel 7, 412 px) e desktop (1366 × 768).
+**Data:** 10/12/2026 · **Versão avaliada:** commit `6f40a7f`
+**Perfis cobertos:** aluno e professor.
+
+## Escala de severidade
+
+| Nível | Significado |
+|---|---|
+| 4 · Catástrofe | Impede a tarefa. Corrigir antes de usar com turma. |
+| 3 · Alta | Atrapalha muito ou faz o usuário desistir. Prioridade. |
+| 2 · Média | Causa dúvida ou retrabalho, mas o usuário contorna. |
+| 1 · Baixa | Cosmético. Corrigir se sobrar tempo. |
+
+## Limitação desta avaliação
+
+O ambiente onde rodei o app **não alcança o servidor (Google Apps Script)**. Por isso, tudo o que depende do servidor (responder missões, ler etiqueta NFC, ranking ao vivo, debriefing, login do professor) **não foi avaliado aqui**. Isso foi aproveitado de propósito: vi como o app se comporta **quando a conexão falha**, situação comum em laboratório com Wi-Fi instável. Os fluxos que dependem do servidor viram tarefas do [plano de teste com usuários](02-plano-teste-usuarios.md).
+
+---
+
+## Problemas encontrados
+
+### H-01 · Busca da turma fica em "Procurando…" para sempre (severidade 3)
+
+**Onde:** CTF Online, Cruzada Online e Quem sou eu? (tela de entrada).
+**O que acontece:** ao digitar o token, aparece "Procurando a turma da sala…". Com o servidor fora, a mensagem continuou na tela por mais de **70 segundos**, sem erro e sem botão de tentar de novo. Existe um campo "Digite o seu nome" logo abaixo, mas nada diz ao aluno que ele pode usá-lo.
+**Heurísticas:** 1 (visibilidade do estado do sistema), 9 (ajudar a reconhecer e recuperar erros).
+**Sugestão:** limitar a busca ao mesmo prazo das outras chamadas (15 s) e então mostrar: "Não achamos a turma. Confira o token ou digite seu nome abaixo." com botão **Tentar de novo**.
+**Código:** `src/components/ctf/CtfStudent.tsx:308`
+
+![CTF procurando turma](img/03-ctf-procurando-turma.png)
+
+### H-02 · Treino livre da Cruzada fica em "Carregando disciplinas…" (severidade 3)
+
+**Onde:** Cruzada Online › Treino livre.
+**O que acontece:** mesma situação do H-01. Sem servidor, a lista nunca aparece e o botão **Gerar cruzada** continua visível, sem dizer por que não funciona.
+**Heurísticas:** 1, 9.
+**Sugestão:** estado de erro com explicação e **Tentar de novo**. Desabilitar **Gerar cruzada** com o motivo escrito ao lado.
+
+![Cruzada carregando](img/04-cruzada-carregando.png)
+
+### H-03 · Entrada do Rali: cerca de 20 s só com o ícone girando, e erro fala em "CTF" (severidade 3)
+
+**Onde:** Rali NFC › Entrar na sala.
+**O que acontece:** o botão mostra um ícone girando e fica desabilitado (bom). Mas levou de **10 a 25 s** até aparecer o erro, sem nenhum texto de progresso. Quando o erro aparece, diz **"Sem conexão com o servidor do CTF"**, embora o aluno esteja no **Rali**.
+**Heurísticas:** 1, 4 (consistência), 9.
+**Sugestão:** depois de uns 5 s, trocar o texto do botão para "Conectando ao servidor…". Usar uma mensagem neutra: "Sem conexão com o servidor. Verifique a internet e tente de novo."
+**Código:** `src/utils/ctfApi.ts:113`
+
+![Rali aguardando](img/02-rali-aguardando.png)
+
+### H-04 · Avatar da equipe aparece como "E(" no telão (severidade 2)
+
+**Onde:** Telão (modo local / demonstração), Top 5.
+**O que acontece:** as iniciais são tiradas de "Equipe A (Alpha)" e viram **"E("** em todas as equipes. As cinco ficam com o mesmo avatar, que não serve para diferenciar.
+**Heurísticas:** 4, 8 (estética e design minimalista).
+**Sugestão:** ignorar a palavra "Equipe" e símbolos ao gerar as iniciais (ex.: "AA" ou "A"), ou usar a cor e o número da equipe.
+
+![Telão desktop](img/05-telao-desktop.png)
+
+### H-05 · Números de missões que não batem (severidade 2)
+
+**Onde:** Telão.
+**O que acontece:** o telão mostra **"0 de 326 missões"**, enquanto o README e a página Sobre falam em **281 missões**. Na "Classificação Geral", a barra de progresso aparece **parcialmente preenchida com 0 XP**.
+**Heurísticas:** 1, 4.
+**Sugestão:** o total deveria ser o número de missões **da sala**, não do catálogo. Com 0 XP, a barra deve ficar vazia.
+**A confirmar:** pode ser só um efeito dos dados de demonstração.
+
+### H-06 · Instrução do "Como jogar" não bate com o formulário (severidade 2)
+
+**Onde:** CTF Online e Quem sou eu?
+**O que acontece:** o passo 1 diz "Entre com o seu curso e nome (pelo HUB) e digite o token". O formulário pede **token** e depois **escolher o nome na lista**, sem falar de curso nem de HUB. No Desvendando aparecem **duas** formas de entrar ("Entrar com meu curso e nome" e o token), e não fica claro qual usar primeiro.
+**Heurísticas:** 2 (correspondência com o mundo real), 4.
+**Sugestão:** um único texto, na ordem em que o aluno faz as coisas: "1. Digite o token que o professor mostrou. 2. Toque no seu nome."
+
+![Modal Como jogar](img/06-como-jogar-modal.png)
+
+### H-07 · Muitas escolhas antes de começar (severidade 2)
+
+**Onde:** entrada do CTF, Cruzada, Quem sou eu? e Desvendando.
+**O que acontece:** antes de jogar, o aluno vê o token, a "Cabine do piloto" e **12 capacetes**. No celular, o botão **Entrar na sala** fica abaixo da dobra. A metáfora de piloto, cabine e capacete é divertida, mas aumenta o que o aluno precisa entender no primeiro uso.
+**Heurísticas:** 6 (reconhecer em vez de lembrar), 8.
+**Sugestão:** escolher um capacete automaticamente, com um link "trocar capacete". **Verificar no teste com usuários** se os alunos gostam ou se acham que atrapalha.
+
+### H-08 · Termos técnicos na entrada do professor (severidade 2)
+
+**Onde:** Área do professor › chave do banco.
+**O que acontece:** a ajuda diz "chave de 20 caracteres gerada pelo **setupBanco** no **Apps Script**". Para um professor de outra área, isso não explica onde achar a chave.
+**Heurísticas:** 2, 10 (ajuda e documentação).
+**Sugestão:** "A chave está na planilha da Trilha Rali, aba Config, célula X", ou um link "Onde encontro minha chave?".
+
+![Chave do professor](img/07-chave-professor.png)
+
+### H-09 · Dados fictícios no modo local sem aviso (severidade 2)
+
+**Onde:** `#/professor/local`.
+**O que acontece:** a tela abre com "Rali Oficial - Turma 2026.1 (Lab 01)", 10 equipes e nomes de alunos (Lucas Silva, Maria Clara…). Nada indica que é uma **demonstração**. Um professor pode achar que são dados reais ou projetar isso para a turma.
+**Heurísticas:** 1.
+**Sugestão:** faixa fixa "Modo demonstração: dados de exemplo".
+
+### H-10 · Modais sem semântica de diálogo (severidade 1, acessibilidade)
+
+**Onde:** "Como jogar" (todos os jogos).
+**O que acontece:** o modal fecha com **Esc** (bom), mas não tem `role="dialog"` nem `aria-modal="true"`. Leitores de tela não anunciam que um diálogo abriu.
+**Sugestão:** adicionar os atributos e prender o foco dentro do modal enquanto estiver aberto.
+
+### H-11 · Teclado do celular no campo de token (severidade 1)
+
+**Onde:** campos "Token da sala".
+**O que acontece:** o campo não tem `autocapitalize="characters"` nem `inputmode`. No celular, o teclado abre em minúsculas, embora o token seja exibido em maiúsculas.
+**Sugestão:** `autoCapitalize="characters"`, `autoCorrect="off"`, `spellCheck={false}`.
+
+---
+
+## Pontos positivos
+
+- **Alvos de toque adequados:** nenhum botão da tela inicial do celular tem menos de 44 px.
+- **Foco visível no teclado**, em ordem lógica: logo › menu › jogos › Estudos › Área do professor › cartões.
+- **Rótulos ligados aos campos** (`<label>` envolvendo o `<input>`) e `lang="pt-BR"` na página.
+- **Prevenção de erro:** **Entrar na sala** só é liberado com os campos obrigatórios preenchidos.
+- **Liberdade do usuário:** o aviso "Voltar depois com o mesmo nome continua de onde você parou" reduz a ansiedade de quem fecha a aba sem querer.
+- **Ajuda contextual:** o botão **?** em cada jogo reabre o "Como jogar".
+- **Leitura de etiqueta por link** (`#/tag/tag_07`): o aviso "Etiqueta lida. Entre na sala e a missão abre sozinha." é claro.
+- A tela inicial segue um padrão visual consistente: uma cor por jogo, o tipo de jogo (individual, dupla, equipe) e o botão **Jogar**.
+
+## Resumo e prioridade
+
+| ID | Problema | Sev. | Heurísticas |
+|---|---|:-:|---|
+| H-01 | Busca da turma sem prazo nem erro | 3 | 1, 9 |
+| H-02 | Treino livre carrega para sempre | 3 | 1, 9 |
+| H-03 | Rali: espera longa e erro fala em "CTF" | 3 | 1, 4, 9 |
+| H-04 | Avatar "E(" no telão | 2 | 4, 8 |
+| H-05 | 326 vs 281 missões; barra cheia com 0 XP | 2 | 1, 4 |
+| H-06 | "Como jogar" diferente do formulário | 2 | 2, 4 |
+| H-07 | Muitas escolhas antes de jogar | 2 | 6, 8 |
+| H-08 | Jargão na chave do professor | 2 | 2, 10 |
+| H-09 | Modo local sem aviso de demonstração | 2 | 1 |
+| H-10 | Modal sem `role="dialog"` | 1 | Acess. |
+| H-11 | Teclado minúsculo no token | 1 | 5 |
+
+**Padrão principal:** o app trata bem o caminho feliz, mas **falhas de conexão ficam sem resposta** (H-01 a H-03). Em laboratório com Wi-Fi instável, é o que mais deve gerar chamados de "professor, travou".
