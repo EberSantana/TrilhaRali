@@ -283,6 +283,8 @@ export const CtfStudent: React.FC<{ modulo?: Modulo }> = ({ modulo = 'ctf' }) =>
               onChange={(e) => setToken(e.target.value.toUpperCase())}
               maxLength={8}
               autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="off"
               placeholder="ABC234"
               className={`w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-xl font-mono font-black tracking-[0.3em] text-center placeholder-slate-700 focus:ring-2 outline-none ${ac.token} ${ac.foco}`}

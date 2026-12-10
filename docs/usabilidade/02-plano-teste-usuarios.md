@@ -4,18 +4,18 @@
 
 1. Verificar se **alunos** conseguem entrar numa sala e jogar cada modo **sem ajuda do professor**.
 2. Verificar se **professores** conseguem preparar, conduzir e encerrar uma aula **sozinhos**.
-3. Confirmar ou descartar os problemas da [avaliação heurística](01-avaliacao-heuristica.md), principalmente as falhas de conexão (H-01 a H-03) e a entrada com cabine e capacete (H-07).
+3. Confirmar se as correções feitas depois da [avaliação heurística](01-avaliacao-heuristica.md) resolvem o problema para usuários reais, principalmente nas falhas de conexão (H-01 a H-03), e investigar a entrada com cabine e capacete (H-07), que ainda está aberta.
 4. Medir a satisfação com a escala SUS, para comparar com versões futuras.
 
 ## 2. Perguntas de pesquisa (hipóteses)
 
 | # | Hipótese | Vem de |
 |---|---|---|
-| Q1 | Quando a conexão falha, o aluno não sabe se deve esperar, tentar de novo ou chamar o professor. | H-01, H-02, H-03 |
+| Q1 | Com os novos avisos ("Está demorando…", "Tentar de novo"), o aluno sabe se deve esperar, tentar de novo ou chamar o professor quando a conexão falha. | H-01, H-02, H-03 (corrigidos) |
 | Q2 | Escolher o capacete atrasa a entrada, mas os alunos gostam e consideram parte do jogo. | H-07 |
-| Q3 | O "Como jogar" não é lido; o aluno fecha e tenta direto. | H-06 |
-| Q4 | O professor não sabe onde achar a chave do banco. | H-08 |
-| Q5 | No telão, a turma não identifica as equipes pelo avatar. | H-04 |
+| Q3 | O "Como jogar" não é lido; o aluno fecha e tenta direto. | H-06 (texto corrigido) |
+| Q4 | Com a nova ajuda, o professor entende o que é a chave do banco e o que fazer se não a tiver. | H-08 (corrigido) |
+| Q5 | No telão, com as novas iniciais, a turma identifica as equipes pelo avatar. | H-04 (corrigido) |
 | Q6 | O seletor em árvore (Disciplina › Assunto › Pergunta) permite montar uma sala em menos de 5 min. | — |
 
 ## 3. Participantes

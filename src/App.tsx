@@ -176,6 +176,8 @@ export default function App() {
   }, [refreshFromStorage]);
 
   const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0];
+  // H-09: a sala que já vem pronta usa equipes fictícias; avisa para ninguém projetar isso como se fosse a turma
+  const equipesDeExemplo = teams.length > 0 && teams.every((t) => INITIAL_TEAMS.some((i) => i.nome === t.nome));
 
   // Room switching
   const handleSelectRoom = (roomId: string) => {
@@ -562,6 +564,13 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 pb-16">
+        {equipesDeExemplo && (
+          <div className="px-4 pt-4 sm:px-6">
+            <p role="note" className="mx-auto max-w-7xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <strong>Sala de exemplo:</strong> as equipes e os alunos desta tela são fictícios. Para a sua turma, troque as equipes no botão <strong>Equipes</strong> do telão ou abra uma sala pelo painel do professor.
+            </p>
+          </div>
+        )}
         {activeTab === 'scanner' && <RaliTimerBar session={raliSession} />}
         {activeTab === 'scanner' && (
           <StudentScanner
