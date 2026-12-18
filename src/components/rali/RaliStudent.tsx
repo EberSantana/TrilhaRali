@@ -4,6 +4,7 @@ import { ConfirmaQuem } from '../common/ConfirmaQuem';
 import { FaixaCabine } from '../turmas/Papeis';
 import { EscolhaIntegrantes } from '../turmas/EscolhaIntegrantes';
 import { StudentDebrief } from '../rooms/StudentDebrief';
+import { registrarResposta } from '../../utils/meuDesempenho';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Circle, KeyRound, Loader2, LogOut, Radio, Send, Trophy, XCircle, Flame, TriangleAlert, Check, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -148,6 +149,7 @@ export const RaliStudent: React.FC<Props> = ({ pendingTag, onTagConsumed }) => {
     try {
       const s = await ctfCall<RaliState>('raliSubmit', { token: session.token, nome: session.nome, tag_id: open.missao.tag_id, resposta: answer });
       setState(s);
+      registrarResposta(session.token, session.nome, open.missao.tag_id, Boolean(s.correto), answer);
       if (s.correto) {
         playSound('success', true);
         const fogo = s.premio?.isFogo;
@@ -279,7 +281,7 @@ export const RaliStudent: React.FC<Props> = ({ pendingTag, onTagConsumed }) => {
       {!finished && waiting && <StatusBanner tone="warn">O cronômetro está parado. Aguarde o professor iniciar para enviar respostas.</StatusBanner>}
 
       {sala.terminal && <LinuxTerminal />}
-      <StudentDebrief token={sala.token} liberado={Boolean(sala.debriefing)} quem="equipes" accent="emerald" />
+      <StudentDebrief token={sala.token} liberado={Boolean(sala.debriefing)} quem="equipes" accent="emerald" nome={session?.nome} resolvidas={missoes.filter((m) => m.concluida).map((m) => m.tag_id)} />
 
       {finished ? (
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8">
