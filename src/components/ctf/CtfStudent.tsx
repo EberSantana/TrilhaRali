@@ -9,6 +9,7 @@ import { FaixaCabine } from '../turmas/Papeis';
 import { BuscaNome } from '../turmas/BuscaNome';
 import { AvatarCapacete, SeletorAvatar, listaAvatares, useAvatar, useAvataresDupla } from '../turmas/Avatares';
 import { StudentDebrief } from '../rooms/StudentDebrief';
+import { registrarResposta } from '../../utils/meuDesempenho';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Download, Flag, HelpCircle, KeyRound, Loader2, Lock, LogOut, Puzzle, Send, Trophy, XCircle, Flame, TriangleAlert, Check, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -181,8 +182,10 @@ export const CtfStudent: React.FC<{ modulo?: Modulo }> = ({ modulo = 'ctf' }) =>
     setBusy(true);
     setError('');
     try {
+      const tagDaVez = state?.missao?.tag_id;
       const s = await ctfCall<CtfState>('submit', { token: session.token, nome: session.nome, resposta: answer });
       setState(s);
+      registrarResposta(session.token, session.nome, tagDaVez, Boolean(s.correto), answer);
       if (s.correto) {
         playSound('success', true);
         const fogo = s.premio?.isFogo;
@@ -507,7 +510,15 @@ export const CtfStudent: React.FC<{ modulo?: Modulo }> = ({ modulo = 'ctf' }) =>
       {sala.terminal && <LinuxTerminal />}
       {temLab && <LabInformatica />}
       {temAtelie && <AtelieWeb />}
-      <StudentDebrief token={sala.token} liberado={Boolean(sala.debriefing)} quem="alunos" accent="orange" />
+      <StudentDebrief
+        token={sala.token}
+        liberado={Boolean(sala.debriefing)}
+        quem="alunos"
+        accent="orange"
+        nome={session?.nome}
+        resolvidas={(state.missoes ?? []).filter((m) => m.concluida).map((m) => m.tag_id)}
+        faseAtual={livre ? undefined : aluno.concluido ? Infinity : aluno.fase}
+      />
 
       {captura && <CapturaFlag captura={captura} onDone={() => setCaptura(null)} />}
 
