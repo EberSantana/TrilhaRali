@@ -110,7 +110,7 @@ export const RoomsPanel: React.FC<RoomsPanelProps> = ({ tipo, onBack, tools }) =
   const [modo, setModo] = useState<ScoringMode>('ctf_dynamic');
   const [ordem, setOrdem] = useState<CtfOrdem>('livre');
   const [novaSelecao, setNovaSelecao] = useState<Selecao>({});
-  const { mapa: mapaAssuntos, erro: erroAssuntos } = useCruzAssuntos(apiUrl && isValidApiUrl(apiUrl) ? apiUrl : undefined);
+  const { mapa: mapaAssuntos, erro: erroAssuntos, tentarDeNovo: carregarAssuntosDeNovo } = useCruzAssuntos(apiUrl && isValidApiUrl(apiUrl) ? apiUrl : undefined);
   const [novaPalavras, setNovaPalavras] = useState(12);
   const [novaDicas, setNovaDicas] = useState(30);
   const [novaReveals, setNovaReveals] = useState(5);
@@ -732,7 +732,10 @@ export const RoomsPanel: React.FC<RoomsPanelProps> = ({ tipo, onBack, tools }) =
                 O servidor monta a grade com as palavras da disciplina e dos assuntos que você marcar, de qualquer disciplina do Banco (vindas das perguntas do Banco e da aba CruzBanco), e o aluno entra direto nela. O ranking conta as palavras acertadas.
               </p>
               {erroAssuntos ? (
-                <p className="text-xs text-rose-300">Não consegui carregar as disciplinas do servidor. Atualize o Apps Script (versão 23) e tente de novo.</p>
+                <div role="alert" className="space-y-1.5 text-xs text-rose-300">
+                  <p>Não consegui carregar as disciplinas do servidor. Confira a conexão e tente de novo. Se o erro continuar, o Apps Script pode estar desatualizado: a Cruzada precisa da versão 23 ou mais nova.</p>
+                  <button type="button" onClick={carregarAssuntosDeNovo} className="font-bold underline underline-offset-2">Tentar de novo</button>
+                </div>
               ) : (
                 <SelecaoCruz mapa={mapaAssuntos} valor={novaSelecao} onChange={setNovaSelecao} cor="emerald" />
               )}

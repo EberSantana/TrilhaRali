@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useDemorando } from '../../utils/useDemorando';
 import { GrupoSelecao, MIN_PARA_AGRUPAR, agruparPorArea, alternaNoConjunto } from '../common/GrupoSelecao';
 import { ctfCall } from '../../utils/ctfApi';
 
@@ -15,6 +16,7 @@ export type Selecao = Record<string, string[]>;
 export function useCruzAssuntos(api?: string) {
   const [mapa, setMapa] = useState<MapaAssuntos | null>(null);
   const [erro, setErro] = useState(false);
+  const [rodada, setRodada] = useState(0);
   useEffect(() => {
     let vivo = true;
     setErro(false);
@@ -24,8 +26,10 @@ export function useCruzAssuntos(api?: string) {
     return () => {
       vivo = false;
     };
-  }, [api]);
-  return { mapa, erro };
+  }, [api, rodada]);
+  /** busca as disciplinas de novo (botão "Tentar de novo") */
+  const tentarDeNovo = useCallback(() => setRodada((n) => n + 1), []);
+  return { mapa, erro, tentarDeNovo };
 }
 
 const soma = (l: AssuntoInfo[]) => l.reduce((s, a) => s + a.n, 0);
@@ -59,7 +63,13 @@ interface Props {
 export const SelecaoCruz: React.FC<Props> = ({ mapa, valor, onChange, cor = 'cyan' }) => {
   const [abertas, setAbertas] = useState<Set<string>>(new Set());
   const [abertasG, setAbertasG] = useState<Set<string>>(new Set());
-  if (!mapa) return <p className="text-xs text-slate-500">Carregando disciplinas…</p>;
+  const demorando = useDemorando(!mapa);
+  if (!mapa)
+    return (
+      <p className="text-xs text-slate-500" aria-live="polite">
+        Carregando disciplinas…{demorando && ' A conexão está lenta; continuamos tentando.'}
+      </p>
+    );
   const disciplinas = Object.keys(mapa);
   if (!disciplinas.length) return <p className="text-xs text-slate-400">O Banco ainda não tem perguntas de resposta curta para virar palavras.</p>;
   const total = totalSelecionado(mapa, valor);

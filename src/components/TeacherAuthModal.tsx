@@ -129,7 +129,7 @@ export const TeacherAuthModal: React.FC<TeacherAuthModalProps> = ({ isOpen, onCl
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               Entrar como professor
             </button>
-            <p className="text-xs text-slate-500">É a chave de 20 caracteres gerada pelo setupBanco no Apps Script. Ela também abre o gabarito e traz as suas salas em qualquer aparelho.</p>
+            <p className="text-xs text-slate-500">É a chave de 20 caracteres que apareceu uma única vez quando a planilha da Trilha Rali foi configurada (ela não fica salva na planilha). Sem ela? Fale com quem configurou a planilha. A chave também abre o gabarito e traz as suas salas em qualquer aparelho.</p>
           </form>
         )}
       </div>

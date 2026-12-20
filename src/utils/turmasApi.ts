@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ModoPapeis } from '../components/turmas/Papeis';
 import { ctfCall } from './ctfApi';
 import { getBancoKey } from './bankApi';
@@ -79,10 +79,12 @@ export interface SalaPublica {
   papeis: ModoPapeis;
 }
 
-export const salaPublica = (token: string, gid?: string): Promise<SalaPublica | null> =>
+/** Como salaPublica, mas devolve o erro (sem conexão, sala não encontrada…) em vez de engolir. */
+const buscaSalaPublica = (token: string, gid?: string): Promise<SalaPublica> =>
   ctfCall<{ turma: (Omit<TurmaDaSala, 'ocupados'> & { ocupados?: string[] }) | null; papeis?: string }>('salaTurma', { token, ...(gid ? { gid } : {}) })
-    .then((r) => ({ turma: r.turma ? { ...r.turma, ocupados: r.turma.ocupados ?? [] } : null, papeis: (r.papeis ?? '') as ModoPapeis }))
-    .catch(() => null);
+    .then((r) => ({ turma: r.turma ? { ...r.turma, ocupados: r.turma.ocupados ?? [] } : null, papeis: (r.papeis ?? '') as ModoPapeis }));
+
+export const salaPublica = (token: string, gid?: string): Promise<SalaPublica | null> => buscaSalaPublica(token, gid).catch(() => null);
 
 /** Nomes da turma de uma sala (para o aluno escolher). null = sala sem turma ou servidor antigo. */
 export const nomesDaSala = (token: string, gid?: string) => salaPublica(token, gid).then((r) => r?.turma ?? null);
@@ -93,15 +95,44 @@ export const liberarNome = (token: string, adminKey: string, nome: string) => ct
 /** Compara nomes sem acento e sem diferença de maiúsculas. */
 export const normNome = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** Busca os dados da sala assim que o token parece completo (6 caracteres) e os atualiza a cada 15 s. */
-export function useSalaPublica(token: string, gid?: string) {
+export interface SalaPublicaEstado {
+  /** dados da sala; null enquanto procura ou se a busca falhou */
+  info: SalaPublica | null;
+  /** motivo da falha da busca, quando ainda não há dados da sala ('' = procurando ou achou) */
+  erro: string;
+  /** busca de novo agora (botão "Tentar de novo") */
+  tentarDeNovo: () => void;
+}
+
+/**
+ * Busca os dados da sala assim que o token parece completo (6 caracteres) e os atualiza a cada 15 s.
+ * Se a busca falhar antes de achar a sala, `erro` diz o motivo, para a tela não ficar em "Procurando…" para sempre.
+ */
+export function useSalaPublicaEstado(token: string, gid?: string): SalaPublicaEstado {
   const [info, setInfo] = useState<SalaPublica | null>(null);
+  const [erro, setErro] = useState('');
+  const [rodada, setRodada] = useState(0);
   useEffect(() => {
     const t = token.trim().toUpperCase();
     setInfo(null);
+    setErro('');
     if (t.length !== 6) return;
     let vivo = true;
-    const busca = () => void salaPublica(t, gid).then((r) => vivo && setInfo(r));
+    let achou = false;
+    const busca = () =>
+      void buscaSalaPublica(t, gid).then(
+        (r) => {
+          if (!vivo) return;
+          achou = true;
+          setInfo(r);
+          setErro('');
+        },
+        (e: unknown) => {
+          // depois de achar a sala, uma falha passageira não apaga o que já está na tela
+          if (!vivo || achou) return;
+          setErro(e instanceof Error && e.message ? e.message : 'Não consegui falar com o servidor.');
+        },
+      );
     const id = window.setTimeout(busca, 350);
     const ciclo = window.setInterval(busca, 15000);
     return () => {
@@ -109,9 +140,13 @@ export function useSalaPublica(token: string, gid?: string) {
       window.clearTimeout(id);
       window.clearInterval(ciclo);
     };
-  }, [token, gid]);
-  return info;
+  }, [token, gid, rodada]);
+  const tentarDeNovo = useCallback(() => setRodada((n) => n + 1), []);
+  return { info, erro, tentarDeNovo };
 }
+
+/** Só os dados da sala (null enquanto procura ou se falhou). */
+export const useSalaPublica = (token: string, gid?: string) => useSalaPublicaEstado(token, gid).info;
 
 /** Só a lista da turma da sala (null = sala sem turma). */
 export const useTurmaDaSala = (token: string, gid?: string) => useSalaPublica(token, gid)?.turma ?? null;
