@@ -7,7 +7,7 @@ const MAX_ROWS = 500;
 
 // SQLite compilado para WebAssembly: carregado só quando o aluno abre o console
 let sqlPromise: Promise<SqlJsStatic> | null = null;
-function loadSqlJs(): Promise<SqlJsStatic> {
+export function loadSqlJs(): Promise<SqlJsStatic> {
   if (!sqlPromise) {
     sqlPromise = (async () => {
       const [{ default: initSqlJs }, { default: wasmUrl }] = await Promise.all([

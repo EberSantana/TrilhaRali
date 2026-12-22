@@ -11,6 +11,7 @@ interface HomeLandingProps {
   onOpenCruz: () => void;
   onOpenDesv: () => void;
   onOpenQuem: () => void;
+  onOpenMasm: () => void;
   onOpenTeacher: () => void;
 }
 
@@ -26,6 +27,7 @@ const JOGOS = [
   { id: 'cruz', modo: 'Individual', titulo: 'Cruzada Online', sub: 'Conhecimento de forma divertida', claro: { c: '#1D6FE0', f: '#E4F0FF' }, escuro: { c: '#60A5FA' } },
   { id: 'desv', modo: 'Em dupla', titulo: 'Desvendando', sub: 'Investigue, analise e resolva', claro: { c: '#7C3AED', f: '#F1EAFF' }, escuro: { c: '#A78BFA' } },
   { id: 'quem', modo: 'Individual', titulo: 'Quem sou eu?', sub: 'Adivinhe o conceito pelas dicas', claro: { c: '#E11D48', f: '#FFE4EA' }, escuro: { c: '#FB7185' } },
+  { id: 'masm', modo: 'Equipe ou telão', titulo: 'Masmorra dos Dados', sub: 'RPG de SQL: vença monstros com consultas', claro: { c: '#B45309', f: '#FEF3C7' }, escuro: { c: '#FBBF24' } },
 ] as const;
 
 const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }) => {
@@ -49,6 +51,13 @@ const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }
         <path fill="currentColor" d="M9 2.5a2.5 2.5 0 0 1 2.5 2.5v1H15a1.5 1.5 0 0 1 1.5 1.5V11h1a2.5 2.5 0 1 1 0 5h-1v3.5A1.5 1.5 0 0 1 15 21h-3.5v-1a2.5 2.5 0 1 0-5 0v1H3a1.5 1.5 0 0 1-1.5-1.5V16H3a2.5 2.5 0 1 0 0-5H1.5V7.5A1.5 1.5 0 0 1 3 6h3.5V5A2.5 2.5 0 0 1 9 2.5z" />
       </svg>
     );
+  if (id === 'masm')
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`${tam} shrink-0`} aria-hidden>
+        <path d="M3 21V8l3 1V5l3 1V3h6v3l3-1v4l3-1v13z" />
+        <path d="M10 21v-5a2 2 0 0 1 4 0v5" />
+      </svg>
+    );
   if (id === 'quem')
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className={`${tam} shrink-0`} aria-hidden>
@@ -65,9 +74,9 @@ const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }
   );
 };
 
-export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali, onOpenCtf, onOpenCruz, onOpenDesv, onOpenQuem, onOpenTeacher }) => {
+export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali, onOpenCtf, onOpenCruz, onOpenDesv, onOpenQuem, onOpenMasm, onOpenTeacher }) => {
   const claro = useTheme() === 'claro';
-  const abrir: Record<string, () => void> = { rali: onOpenRali, ctf: onOpenCtf, cruz: onOpenCruz, desv: onOpenDesv, quem: onOpenQuem };
+  const abrir: Record<string, () => void> = { rali: onOpenRali, ctf: onOpenCtf, cruz: onOpenCruz, desv: onOpenDesv, quem: onOpenQuem, masm: onOpenMasm };
   const tinta = claro ? '#0F172A' : '#F1F5F9';
   const tinta2 = claro ? '#334155' : '#CBD5E1';
   const painel = claro ? '#FFFFFF' : '#0F1E36';
@@ -105,7 +114,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
           <span className="h-7 w-1.5 rounded-full" style={{ background: '#00A844' }} />
           <h2 className="text-xl font-extrabold sm:text-2xl" style={{ color: tinta }}>Escolha o jogo</h2>
         </div>
-        <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 min-[1360px]:grid-cols-5" aria-label="Jogos">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3" aria-label="Jogos">
           {JOGOS.map((j) => {
             const cor = claro ? j.claro.c : j.escuro.c;
             return (
@@ -118,7 +127,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
               >
                 <span className="relative grid h-24 w-full place-items-center overflow-hidden sm:h-28" style={{ background: claro ? j.claro.c : `color-mix(in srgb, ${cor} 55%, #0B1220)`, color: '#FFFFFF' }}>
                   <span className="transition duration-300 group-hover:scale-110"><Icone id={j.id} tam="h-11 w-11" /></span>
-                  {j.id === 'quem' && <span className="absolute right-2.5 top-2.5 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-bold" style={{ color: j.claro.c }}>Novo</span>}
+                  {j.id === 'masm' && <span className="absolute right-2.5 top-2.5 rounded-full bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-bold" style={{ color: j.claro.c }}>Novo</span>}
                 </span>
                 <span className="flex flex-1 flex-col p-4">
                   <span className="block text-lg font-extrabold leading-tight sm:text-xl" style={{ color: tinta }}>{j.titulo}</span>
