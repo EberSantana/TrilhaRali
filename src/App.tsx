@@ -22,6 +22,7 @@ import { CruzModule } from './components/cruz/CruzModule';
 import { DesvModule } from './components/desv/DesvModule';
 import { DesvPanel } from './components/desv/DesvPanel';
 import { QuemModule } from './components/quem/QuemModule';
+import { MasmModule } from './components/masm/MasmModule';
 import { TurmasPanel } from './components/turmas/TurmasPanel';
 import { AulaAoVivo } from './components/aovivo/AulaAoVivo';
 import { ModuleShell } from './components/common/ModuleShell';
@@ -75,12 +76,13 @@ function moduleFromLocation(hash: string, search: string): AppModule | null {
   if (hash.startsWith('#/cruzada')) return 'cruz';
   if (hash.startsWith('#/desvendando')) return 'desv';
   if (hash.startsWith('#/quem-sou-eu')) return 'quem';
+  if (hash.startsWith('#/masmorra')) return 'masm';
   if (hash.startsWith('#/rali') || parseTagFromLocation(hash, search)) return 'rali';
   return null;
 }
 
 const TITULO_MODULO: Partial<Record<AppModule, string>> = {
-  rali: 'Rali NFC', ctf: 'CTF Online', cruz: 'Cruzada Online', desv: 'Desvendando', quem: 'Quem sou eu?',
+  rali: 'Rali NFC', ctf: 'CTF Online', cruz: 'Cruzada Online', desv: 'Desvendando', quem: 'Quem sou eu?', masm: 'Masmorra dos Dados',
   'prof-rali': 'Professor · Rali NFC', 'prof-ctf': 'Professor · CTF Online', 'prof-cruz': 'Professor · Cruzada', 'prof-desv': 'Professor · Desvendando', 'prof-quem': 'Professor · Quem sou eu?',
   'prof-turmas': 'Professor · Turmas', 'prof-aovivo': 'Professor · Aula ao vivo',
 };
@@ -234,7 +236,7 @@ export default function App() {
 
   // Troca de módulo mantém o endereço compartilhável (#/ctf)
   const MODULE_HASH: Record<AppModule, string> = {
-    home: '', rali: '#/rali', ctf: '#/ctf', cruz: '#/cruzada', desv: '#/desvendando', quem: '#/quem-sou-eu', professor: '#/professor',
+    home: '', rali: '#/rali', ctf: '#/ctf', cruz: '#/cruzada', desv: '#/desvendando', quem: '#/quem-sou-eu', masm: '#/masmorra', professor: '#/professor',
     'prof-rali': '#/professor/rali', 'prof-ctf': '#/professor/ctf', 'prof-cruz': '#/professor/cruz', 'prof-desv': '#/professor/desvendando', 'prof-quem': '#/professor/quem-sou-eu', 'prof-turmas': '#/professor/turmas', 'prof-aovivo': '#/professor/ao-vivo', local: '#/professor/local',
   };
   const handleChangeModule = (next: AppModule) => {
@@ -425,6 +427,7 @@ export default function App() {
             onOpenCruz={() => handleChangeModule('cruz')}
             onOpenDesv={() => handleChangeModule('desv')}
             onOpenQuem={() => handleChangeModule('quem')}
+            onOpenMasm={() => handleChangeModule('masm')}
             onOpenTeacher={() => handleChangeModule('professor')}
           />
         </main>
@@ -466,6 +469,12 @@ export default function App() {
         <main className="flex-1 pb-16">
           <ModuleShell id="quem" {...TRILHAS.quem} onHome={() => handleChangeModule('home')}>
             <QuemModule />
+          </ModuleShell>
+        </main>
+      ) : appModule === 'masm' ? (
+        <main className="flex-1 pb-16">
+          <ModuleShell id="masm" {...TRILHAS.masm} onHome={() => handleChangeModule('home')}>
+            <MasmModule />
           </ModuleShell>
         </main>
       ) : appModule === 'prof-rali' && isTeacher ? (

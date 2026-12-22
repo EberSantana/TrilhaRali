@@ -1,9 +1,9 @@
 import React from 'react';
-import { Flag, HelpCircle, Puzzle, Radio, Search } from 'lucide-react';
+import { Castle, Flag, HelpCircle, Puzzle, Radio, Search } from 'lucide-react';
 import type { Accent, PassoComoJogar } from './ModuleShell';
 
 /** Identidade de cada trilha (a mesma da entrada do portal) e o seu "como jogar". */
-export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem', { accent: Accent; icon: React.ReactNode; title: string; tagline: string; comoJogar: PassoComoJogar[] }> = {
+export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem' | 'masm', { accent: Accent; icon: React.ReactNode; title: string; tagline: string; comoJogar: PassoComoJogar[] }> = {
   rali: {
     accent: 'emerald',
     icon: <Radio className="w-5 h-5" />,
@@ -62,6 +62,18 @@ export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem', { accent
       { titulo: 'Leia a dica', texto: 'Cada rodada é um conceito da disciplina falando de si mesmo. Você começa com uma dica só.' },
       { titulo: 'Arrisque ou peça mais', texto: 'Acertou com a primeira dica? XP cheio. Cada dica a mais tira 20% do XP da rodada.' },
       { titulo: 'Suba no ranking', texto: 'Ao acertar, aparece a explicação. Se travar, abra todas as dicas e pule: a rodada passa sem XP.' },
+    ],
+  },
+  masm: {
+    accent: 'orange',
+    icon: <Castle className="w-5 h-5" />,
+    title: 'Masmorra dos Dados',
+    tagline: 'RPG cooperativo de SQL, no celular, no PC ou no telão',
+    comoJogar: [
+      { titulo: 'Monte a equipe', texto: 'Escolha jogar neste aparelho (sozinho ou em equipe) ou no telão da turma, dê um nome à equipe e escolha a classe.' },
+      { titulo: 'Escolha as portas', texto: 'Em cada andar a equipe abre 2 portas e enfrenta o guardião. No telão, a turma vota e o professor clica.' },
+      { titulo: 'Ataque com SQL', texto: 'Os monstros caem com a consulta certa. "Testar" é de graça; "Atacar" vale. Cada ataque errado tira corações, mas um 15 ou mais no dado faz vocês esquivarem.' },
+      { titulo: 'Revise no fim', texto: 'Ao vencer o Dragão (ou cair), aparece cada erro com o que vocês tentaram, a resposta certa e o porquê.' },
     ],
   },
 };
