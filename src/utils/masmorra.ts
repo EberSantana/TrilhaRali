@@ -83,3 +83,28 @@ export function xpDoDesafio(base: number, ataquesErrados: number): number {
 
 /** Instrução que mexe nos dados: o console de batalha só aceita consultas (o banco é recriado a cada execução mesmo assim). */
 export const ehSomenteLeitura = (sql: string) => !/\b(insert|update|delete|drop|alter|create|replace|attach|pragma\s+\w+\s*=)\b/i.test(sql.replace(/'[^']*'/g, "''"));
+
+/** Normaliza uma resposta curta: sem acentos, maiúsculas, espaços ou aspas tipográficas; "control" vira "ctrl". */
+export function normalizarTexto(r: string): string {
+  return r
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[“”«»]/g, '"')
+    .replace(/\bcontrol\b|\bctl\b/g, 'ctrl')
+    .replace(/\s+/g, '')
+    .replace(/[.!]+$/, '');
+}
+
+/**
+ * Confere uma resposta curta. Se ela bater com um erro comum, devolve a explicação específica desse erro;
+ * se não, um motivo geral que não entrega a resposta.
+ */
+export function conferirTexto(resposta: string, aceitas: string[], comuns: { r: string; pq: string }[] = []): Conferencia {
+  const r = normalizarTexto(resposta);
+  if (!r) return { ok: false, motivo: 'A resposta está vazia.' };
+  if (aceitas.some((a) => normalizarTexto(a) === r)) return { ok: true, motivo: '' };
+  const c = comuns.find((x) => normalizarTexto(x.r) === r);
+  if (c) return { ok: false, motivo: c.pq };
+  return { ok: false, motivo: 'Essa não é a resposta. Releia o enunciado com calma; se travar, use uma dica.' };
+}
