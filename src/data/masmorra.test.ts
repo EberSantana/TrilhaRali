@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import initSqlJs from 'sql.js';
-import { ANDARES, BANCO_MASMORRA_SQL, SALAS, salaPorId } from './masmorra';
-import { conferirResultado, danoAposErro, ehSomenteLeitura, rolarD20, sortearPortas, xpDoDesafio, Tabela } from '../utils/masmorra';
+import { BANCO_MASMORRA_SQL, CAMPANHAS, salaPorId } from './masmorra';
+import { conferirResultado, conferirTexto, normalizarTexto, danoAposErro, ehSomenteLeitura, rolarD20, sortearPortas, xpDoDesafio, Tabela } from '../utils/masmorra';
 
 const SQL = await initSqlJs();
 function rodar(q: string): Tabela | null {
@@ -13,9 +13,12 @@ function rodar(q: string): Tabela | null {
   return r.length ? r[r.length - 1] : null;
 }
 
-test('cada andar aponta para salas que existem, e cada sala está em um andar só', () => {
+test('cada andar aponta para salas que existem, e cada sala está em um andar só (todas as campanhas)', () => {
   const usadas = new Set<string>();
-  for (const a of ANDARES) {
+  for (const camp of CAMPANHAS) {
+  assert.equal(camp.andares.length, 4, camp.id);
+  assert.equal(camp.salas.filter((s) => s.tipo === 'chefe').length, 1, camp.id);
+  for (const a of camp.andares) {
     for (const id of [...a.salas, a.guardiao]) {
       const s = salaPorId(id);
       assert.ok(s, id);
@@ -25,13 +28,22 @@ test('cada andar aponta para salas que existem, e cada sala está em um andar s�
     }
     assert.ok(a.salas.length >= 4, `andar ${a.n} precisa de salas para 2 escolhas`);
   }
-  assert.equal(usadas.size, SALAS.length);
+  }
+  assert.equal(usadas.size, CAMPANHAS.reduce((n, c) => n + c.salas.length, 0));
 });
 
 test('toda consulta-modelo roda no SQLite e devolve linhas; toda pergunta tem uma única opção certa', () => {
-  for (const s of SALAS)
+  for (const s of CAMPANHAS.flatMap((c) => c.salas))
     for (const d of s.desafios) {
-      if (d.tipo === 'sql') {
+      if (d.tipo === 'texto') {
+        assert.ok(d.aceitas.length > 0, s.id);
+        for (const a of d.aceitas) assert.ok(conferirTexto(a, d.aceitas).ok, `${s.id}: ${a}`);
+        for (const c of d.comuns ?? []) {
+          const r = conferirTexto(c.r, d.aceitas, d.comuns);
+          assert.equal(r.ok, false, `${s.id}: erro comum aceito como certo: ${c.r}`);
+          assert.equal(r.motivo, c.pq);
+        }
+      } else if (d.tipo === 'sql') {
         const r = rodar(d.ref);
         assert.ok(r && r.values.length > 0, `${s.id} sem resultado`);
         assert.ok(ehSomenteLeitura(d.ref), s.id);
@@ -92,4 +104,18 @@ test('dado, portas, dano e XP', () => {
   assert.deepEqual([xpDoDesafio(20, 0), xpDoDesafio(20, 1), xpDoDesafio(20, 3)], [20, 10, 5]);
   assert.equal(ehSomenteLeitura("SELECT 'drop' FROM herois"), true);
   assert.equal(ehSomenteLeitura('DELETE FROM herois'), false);
+});
+
+test('resposta curta: tolera maiúsculas, espaços, acentos e "control"; explica erros comuns', () => {
+  assert.equal(normalizarTexto(' Control + C '), 'ctrl+c');
+  assert.equal(normalizarTexto('=Soma( A1 : A5 )'), '=soma(a1:a5)');
+  assert.equal(normalizarTexto('Verificação em duas etapas.'), 'verificacaoemduasetapas');
+  const soma = salaPorId('ib3-soma')!.desafios[0];
+  if (soma.tipo !== 'texto') throw new Error('tipo');
+  assert.ok(conferirTexto('=soma(a1:a5)', soma.aceitas).ok);
+  assert.match(conferirTexto('=SOMA(A1;A5)', soma.aceitas, soma.comuns).motivo, /ponto e vírgula/);
+  assert.match(conferirTexto('=MULT(A1:A5)', soma.aceitas, soma.comuns).motivo, /Releia o enunciado/);
+  const salvar = salaPorId('ib3-ferreiro')!.desafios[0];
+  if (salvar.tipo !== 'texto') throw new Error('tipo');
+  assert.ok(conferirTexto('ctrl + b', salvar.aceitas).ok && conferirTexto('CTRL+S', salvar.aceitas).ok);
 });

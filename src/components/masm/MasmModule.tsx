@@ -6,9 +6,9 @@ import {
 import type { SqlJsStatic } from 'sql.js';
 import { loadSqlJs } from '../ctf/SqlConsole';
 import {
-  ANDARES, BANCO_MASMORRA_SQL, CLASSES, Classe, Desafio, RECOMPENSAS_BAU, Sala, TABELAS_MASMORRA, TipoSala, salaPorId,
+  Andar, BANCO_MASMORRA_SQL, CAMPANHAS, CLASSES, Campanha, Classe, Desafio, RECOMPENSAS_BAU, Sala, TipoSala, campanhaPorId, salaPorId,
 } from '../../data/masmorra';
-import { Tabela, conferirResultado, danoAposErro, ehSomenteLeitura, rolarD20, sortearPortas, xpDoDesafio, ESQUIVA } from '../../utils/masmorra';
+import { Tabela, conferirResultado, conferirTexto, danoAposErro, ehSomenteLeitura, rolarD20, sortearPortas, xpDoDesafio, ESQUIVA } from '../../utils/masmorra';
 
 /* ------------------------------------------------------------------ estado salvo */
 type Modo = 'aparelho' | 'telao';
@@ -18,7 +18,7 @@ interface Registro {
   sala: string;
   nome: string;
   enunciado: string;
-  tipo: 'sql' | 'mc';
+  tipo: 'sql' | 'mc' | 'texto';
   erros: number;
   /** últimas respostas erradas (consulta ou opção) */
   errei: string[];
@@ -29,6 +29,8 @@ interface Registro {
 
 interface Estado {
   v: 1;
+  /** campanha em jogo (salvamentos antigos, sem este campo, são da campanha SQL) */
+  campanha?: Campanha['id'];
   equipe: string;
   classe: Classe['id'];
   modo: Modo;
@@ -58,10 +60,10 @@ interface Estado {
 const CHAVE = 'rali_masmorra_v1';
 const XP_BASE: Record<TipoSala, number> = { monstro: 10, armadilha: 8, bau: 8, guardiao: 20, chefe: 30 };
 
-function novoEstado(equipe: string, classe: Classe['id'], modo: Modo): Estado {
+function novoEstado(campanha: Campanha['id'], equipe: string, classe: Classe['id'], modo: Modo): Estado {
   const vidaMax = classe === 'guardiao' ? 13 : 10;
   return {
-    v: 1, equipe: equipe.trim() || 'Equipe sem nome', classe, modo, vida: vidaMax, vidaMax, dicas: classe === 'arcanista' ? 5 : 3, pocoes: 1, xp: 0,
+    v: 1, campanha, equipe: equipe.trim() || 'Equipe sem nome', classe, modo, vida: vidaMax, vidaMax, dicas: classe === 'arcanista' ? 5 : 3, pocoes: 1, xp: 0,
     andar: 0, passos: 0, visitadas: [], portas: [], sala: null, desafio: 0, erros: 0, errei: [], dicaVista: false, fase: 'andar', log: [],
     premio: '', inicio: Date.now(), fim: null, vitoria: false, salasVencidas: 0,
   };
@@ -282,7 +284,8 @@ export const MasmModule: React.FC = () => {
 
   const sala: Sala | undefined = e?.sala ? salaPorId(e.sala) : undefined;
   const desafio: Desafio | undefined = sala?.desafios[e?.desafio ?? 0];
-  const andar = e ? ANDARES[e.andar] : undefined;
+  const C = campanhaPorId(e?.campanha);
+  const andar: Andar | undefined = e ? C.andares[e.andar] : undefined;
   const telao = e?.modo === 'telao';
 
   const mudar = useCallback((f: (x: Estado) => Estado) => setE((x) => (x ? f(x) : x)), []);
@@ -296,17 +299,17 @@ export const MasmModule: React.FC = () => {
     if (e.fase === 'andar' && andar) t = `Andar ${andar.n}: ${andar.nome}. ${andar.intro}`;
     if (e.fase === 'sala' && sala && e.desafio === 0 && e.erros === 0) t = `${sala.nome}. ${sala.intro}`;
     if (e.fase === 'vitoriaSala' && sala) t = `${sala.vitoria} ${e.premio}`;
-    if (e.fase === 'fim') t = e.vitoria ? 'Vitória! O Dragão do Esquema foi derrotado.' : 'A equipe caiu na masmorra. Mas todo herói pode tentar de novo.';
+    if (e.fase === 'fim') t = e.vitoria ? C.vitoria : 'A equipe caiu. Mas todo herói pode tentar de novo.';
     if (t && t !== ultimaFala.current) {
       ultimaFala.current = t;
       falar(t, narrar);
     }
-  }, [e, andar, sala, narrar]);
+  }, [e, andar, sala, narrar, C]);
 
   /* ---------- ações ---------- */
   const irParaPortas = () => {
     mudar((x) => {
-      const a = ANDARES[x.andar];
+      const a = campanhaPorId(x.campanha).andares[x.andar];
       if (x.passos >= 2) return { ...x, fase: 'portas', portas: [a.guardiao] };
       return { ...x, fase: 'portas', portas: sortearPortas(a.salas, x.visitadas) };
     });
@@ -322,7 +325,7 @@ export const MasmModule: React.FC = () => {
 
   const registrar = (x: Estado, s: Sala, d: Desafio, revelado = false): Registro[] => {
     if (x.erros === 0 && !revelado) return x.log;
-    const certo = d.tipo === 'sql' ? d.ref : d.opcoes.find((o) => o.ok)!.t;
+    const certo = d.tipo === 'sql' ? d.ref : d.tipo === 'texto' ? d.aceitas[0] : d.opcoes.find((o) => o.ok)!.t;
     return [...x.log, { sala: s.id, nome: s.nome, enunciado: d.enunciado, tipo: d.tipo, erros: x.erros, errei: x.errei.slice(-3), certo, explica: d.explica, revelado }];
   };
 
@@ -397,6 +400,13 @@ export const MasmModule: React.FC = () => {
     else errar(consulta.trim().replace(/\s+/g, ' '), c.motivo);
   };
 
+  const responderTexto = (r: string) => {
+    if (!desafio || desafio.tipo !== 'texto') return;
+    const c = conferirTexto(r, desafio.aceitas, desafio.comuns);
+    if (c.ok) vencerDesafio();
+    else errar(r.trim(), c.motivo);
+  };
+
   const responderMc = (i: number) => {
     if (!desafio || desafio.tipo !== 'mc' || mcEscolha !== null) return;
     setMcEscolha(i);
@@ -412,7 +422,7 @@ export const MasmModule: React.FC = () => {
   const continuarAposSala = () => {
     if (!e || !sala) return;
     const ehFimAndar = sala.tipo === 'guardiao' || sala.tipo === 'chefe';
-    if (ehFimAndar && e.andar === ANDARES.length - 1) {
+    if (ehFimAndar && e.andar === C.andares.length - 1) {
       setE({ ...e, fase: 'fim', vitoria: true, fim: Date.now(), sala: null });
     } else if (ehFimAndar) {
       setE({ ...e, andar: e.andar + 1, passos: 0, fase: 'andar', sala: null, portas: [] });
@@ -430,9 +440,10 @@ export const MasmModule: React.FC = () => {
   };
 
   /* ---------- telas ---------- */
-  if (!e) return <TelaInicio onComecar={(eq, cl, m) => setE(novoEstado(eq, cl, m))} />;
+  if (!e) return <TelaInicio onComecar={(ca, eq, cl, m) => setE(novoEstado(ca, eq, cl, m))} />;
 
   const classe = CLASSES.find((c) => c.id === e.classe)!;
+  const nomeClasse = C.nomesClasses[e.classe];
   const T = telao ? 'text-lg sm:text-xl' : 'text-base';
 
   return (
@@ -441,7 +452,7 @@ export const MasmModule: React.FC = () => {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3">
         <span className="min-w-0">
           <span className="block truncate text-sm font-black text-white">{e.equipe}</span>
-          <span className="block text-xs font-bold" style={{ color: classe.cor }}>{classe.nome}</span>
+          <span className="block text-xs font-bold" style={{ color: classe.cor }}>{nomeClasse} · {C.titulo}</span>
         </span>
         <Coracoes vida={e.vida} max={e.vidaMax} />
         <span className="flex items-center gap-3 text-sm font-bold text-slate-200">
@@ -456,15 +467,17 @@ export const MasmModule: React.FC = () => {
           <button type="button" onClick={() => { setNarrar(!narrar); if (narrar) window.speechSynthesis?.cancel(); }} aria-pressed={narrar} title={narrar ? 'Desligar narração' : 'Ligar narração por voz'} className="rounded-lg border border-slate-700 p-2 text-slate-200 hover:bg-slate-800">
             {narrar ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
-          <button type="button" onClick={() => setVerBanco(!verBanco)} aria-expanded={verBanco} className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800">
-            <Database className="mr-1 inline h-3.5 w-3.5" />Tabelas
-          </button>
+          {C.tabelas && (
+            <button type="button" onClick={() => setVerBanco(!verBanco)} aria-expanded={verBanco} className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800">
+              <Database className="mr-1 inline h-3.5 w-3.5" />Tabelas
+            </button>
+          )}
         </span>
       </div>
 
-      {verBanco && (
+      {verBanco && C.tabelas && (
         <div className="grid gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-2">
-          {TABELAS_MASMORRA.map((t) => (
+          {C.tabelas.map((t) => (
             <div key={t.nome} className="rounded-xl bg-slate-950/60 p-3">
               <p className="font-mono text-sm font-black text-emerald-300">{t.nome}</p>
               <p className="font-mono text-xs text-slate-300">{t.colunas}</p>
@@ -474,7 +487,7 @@ export const MasmModule: React.FC = () => {
         </div>
       )}
 
-      <Mapa e={e} />
+      <Mapa e={e} andares={C.andares} />
 
       {e.fase === 'andar' && andar && (
         <section className="rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
@@ -519,7 +532,7 @@ export const MasmModule: React.FC = () => {
               );
             })}
           </div>
-          {e.classe !== 'batedor' && e.portas.length > 1 && <p className="text-xs text-slate-400">Só o Batedor dos Índices vê o que há atrás das portas. Escolham pelo que percebem.</p>}
+          {e.classe !== 'batedor' && e.portas.length > 1 && <p className="text-xs text-slate-400">Só o {C.nomesClasses.batedor} vê o que há atrás das portas. Escolham pelo que percebem.</p>}
         </section>
       )}
 
@@ -544,7 +557,9 @@ export const MasmModule: React.FC = () => {
             <p className={`leading-relaxed text-amber-100 ${telao ? 'text-xl sm:text-2xl' : 'text-[17px]'}`}><Negrito t={desafio.enunciado} /></p>
           </div>
 
-          {desafio.tipo === 'sql' ? (
+          {desafio.tipo === 'texto' ? (
+            <RespostaCurta key={`${sala.id}-${e.desafio}`} placeholder={desafio.placeholder} telao={telao} onResponder={responderTexto} />
+          ) : desafio.tipo === 'sql' ? (
             <ConsoleBatalha key={`${sala.id}-${e.desafio}`} sqlJs={sqlJs} falhou={sqlFalhou} onAtacar={atacarSql} telao={telao} bloqueado={false} />
           ) : (
             <div className="space-y-2">
@@ -603,15 +618,15 @@ export const MasmModule: React.FC = () => {
             ) : (
               <p className="w-full rounded-xl bg-yellow-500/10 p-3 text-sm text-amber-200"><b>Dica:</b> {desafio.dica}</p>
             )}
-            {desafio.tipo === 'sql' && e.erros >= 3 && !solucao && (
+            {desafio.tipo !== 'mc' && e.erros >= 3 && !solucao && (
               <button type="button" onClick={() => setSolucao(true)} className="rounded-xl border border-slate-600 px-3 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800">
                 Ver a solução (esta prova fica sem XP)
               </button>
             )}
-            {desafio.tipo === 'sql' && solucao && (
+            {desafio.tipo !== 'mc' && solucao && (
               <div className="w-full space-y-2 rounded-2xl border border-emerald-700/50 bg-emerald-950/40 p-4">
-                <p className="text-sm font-black text-emerald-300">Consulta-modelo</p>
-                <pre className="whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-sm text-emerald-200">{desafio.ref}</pre>
+                <p className="text-sm font-black text-emerald-300">{desafio.tipo === 'sql' ? 'Consulta-modelo' : 'Resposta'}</p>
+                <pre className="whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-sm text-emerald-200">{desafio.tipo === 'sql' ? desafio.ref : desafio.aceitas.join('  ou  ')}</pre>
                 <p className="text-sm text-slate-200"><b>Por quê?</b> {desafio.explica}</p>
                 <button type="button" onClick={() => { setSolucao(false); setFeedback(null); vencerDesafio(true); }} className="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-black text-white hover:bg-amber-500">
                   Entendi, seguir
@@ -635,7 +650,7 @@ export const MasmModule: React.FC = () => {
         </section>
       )}
 
-      {e.fase === 'fim' && <TelaFim e={e} onDeNovo={() => { setE(null); setFeedback(null); }} onRecomecarAndar={recomecarAndar} />}
+ {e.fase === 'fim' && <TelaFim e={e} titulo={C.vitoria} onDeNovo={() => { setE(null); setFeedback(null); }} onRecomecarAndar={recomecarAndar} />}
 
       {e.fase !== 'fim' && (
         <p className="text-center">
@@ -653,9 +668,9 @@ export const MasmModule: React.FC = () => {
 };
 
 /* ------------------------------------------------------------------ mapa do progresso */
-const Mapa: React.FC<{ e: Estado }> = ({ e }) => (
+const Mapa: React.FC<{ e: Estado; andares: Andar[] }> = ({ e, andares }) => (
   <ol className="grid grid-cols-4 gap-1.5" aria-label="Progresso na masmorra">
-    {ANDARES.map((a, i) => {
+    {andares.map((a, i) => {
       const feito = i < e.andar || (e.fase === 'fim' && e.vitoria);
       const atual = i === e.andar && !(e.fase === 'fim' && e.vitoria);
       const passos = atual ? Math.min(e.passos, 2) + (e.fase === 'sala' || e.fase === 'vitoriaSala' ? 1 : 0) : feito ? 3 : 0;
@@ -672,27 +687,36 @@ const Mapa: React.FC<{ e: Estado }> = ({ e }) => (
 );
 
 /* ------------------------------------------------------------------ início */
-const TelaInicio: React.FC<{ onComecar: (equipe: string, classe: Classe['id'], modo: Modo) => void }> = ({ onComecar }) => {
+const TelaInicio: React.FC<{ onComecar: (campanha: Campanha['id'], equipe: string, classe: Classe['id'], modo: Modo) => void }> = ({ onComecar }) => {
+  const [campanha, setCampanha] = useState<Campanha['id']>('sql');
   const [equipe, setEquipe] = useState('');
   const [classe, setClasse] = useState<Classe['id']>('guardiao');
   const [modo, setModo] = useState<Modo>('aparelho');
+  const C = campanhaPorId(campanha);
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
-        <p className="text-xs font-black uppercase tracking-widest text-amber-400">Campanha 1 · Banco de Dados (SQL)</p>
-        <h2 className="mt-1 text-2xl font-black text-white sm:text-3xl">A Masmorra dos Dados</h2>
-        <p className="mt-2 max-w-2xl leading-relaxed text-slate-300">
-          Quatro andares, monstros que só caem com a consulta SQL certa e um Dragão no fundo. Cada erro custa corações, mas o dado pode salvar vocês.
-          No fim, a equipe revê cada erro com o porquê.
-        </p>
-      </section>
+      <fieldset>
+        <legend className="mb-2 text-sm font-black text-white">1. Escolha a aventura</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {CAMPANHAS.map((c) => (
+            <label key={c.id} className={`flex cursor-pointer flex-col rounded-3xl border-2 p-5 ${campanha === c.id ? 'border-amber-500 bg-amber-500/10' : 'border-slate-700 bg-slate-900'}`}>
+              <input type="radio" name="campanha" className="sr-only" checked={campanha === c.id} onChange={() => setCampanha(c.id)} />
+              <span className="text-xs font-black uppercase tracking-widest text-amber-400">{c.disciplina}</span>
+              <span className="mt-1 text-xl font-black text-white">{c.titulo}</span>
+              <span className="mt-1 text-sm leading-relaxed text-slate-300">{c.resumo}</span>
+              <span className="mt-2 text-xs text-slate-400">{c.andares.map((a) => a.nome).join(' · ')}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-slate-400">Cada erro custa corações, mas o dado pode salvar vocês. No fim, a equipe revê cada erro com o porquê.</p>
+      </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-sm font-black text-white">1. Como vão jogar?</legend>
+        <legend className="mb-2 text-sm font-black text-white">2. Como vão jogar?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {([
             ['aparelho', <Smartphone key="i" className="h-6 w-6" />, 'Neste aparelho', 'Sozinho ou com a equipe em volta, no celular ou no PC.'],
-            ['telao', <Monitor key="i" className="h-6 w-6" />, 'Telão da turma', 'Projete a masmorra. A turma vota em voz alta e o professor clica.'],
+            ['telao', <Monitor key="i" className="h-6 w-6" />, 'Telão da turma', 'Projete a aventura. A turma vota em voz alta e o professor clica.'],
           ] as const).map(([id, ic, t, d]) => (
             <label key={id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 ${modo === id ? 'border-amber-500 bg-amber-500/10' : 'border-slate-700 bg-slate-900'}`}>
               <input type="radio" name="modo" className="sr-only" checked={modo === id} onChange={() => setModo(id)} />
@@ -704,32 +728,62 @@ const TelaInicio: React.FC<{ onComecar: (equipe: string, classe: Classe['id'], m
       </fieldset>
 
       <label className="block">
-        <span className="mb-2 block text-sm font-black text-white">2. Nome da equipe (ou o seu)</span>
+        <span className="mb-2 block text-sm font-black text-white">3. Nome da equipe (ou o seu)</span>
         <input value={equipe} onChange={(ev) => setEquipe(ev.target.value)} maxLength={40} placeholder="Ex.: Os Normalizadores" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-base text-white outline-none focus:border-amber-500" />
       </label>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-black text-white">3. Classe da equipe</legend>
+        <legend className="mb-2 text-sm font-black text-white">4. Classe da equipe</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {CLASSES.map((c) => (
             <label key={c.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 ${classe === c.id ? 'bg-slate-800' : 'border-slate-700 bg-slate-900'}`} style={classe === c.id ? { borderColor: c.cor } : undefined}>
               <input type="radio" name="classe" className="sr-only" checked={classe === c.id} onChange={() => setClasse(c.id)} />
               <span className="mt-1 h-4 w-4 shrink-0 rounded-full" style={{ background: c.cor }} />
-              <span><span className="block font-black text-white">{c.nome}</span><span className="block text-sm text-slate-300">{c.poder}</span></span>
+              <span><span className="block font-black text-white">{C.nomesClasses[c.id]}</span><span className="block text-sm text-slate-300">{c.poder}</span></span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <button type="button" onClick={() => onComecar(equipe, classe, modo)} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 px-6 py-4 text-lg font-black text-white hover:bg-amber-500 sm:w-auto">
-        <Castle className="h-6 w-6" /> Entrar na masmorra
+      <button type="button" onClick={() => onComecar(campanha, equipe, classe, modo)} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 px-6 py-4 text-lg font-black text-white hover:bg-amber-500 sm:w-auto">
+        <Castle className="h-6 w-6" /> Começar: {C.titulo}
       </button>
     </div>
   );
 };
 
+/* ------------------------------------------------------------------ resposta curta (número, atalho, fórmula, comando) */
+const RespostaCurta: React.FC<{ placeholder?: string; telao: boolean; onResponder: (r: string) => void }> = ({ placeholder, telao, onResponder }) => {
+  const [r, setR] = useState('');
+  return (
+    <form
+      className="flex flex-col gap-2 sm:flex-row"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (r.trim()) onResponder(r);
+      }}
+    >
+      <label className="flex-1">
+        <span className="sr-only">Sua resposta</span>
+        <input
+          value={r}
+          onChange={(ev) => setR(ev.target.value)}
+          placeholder={placeholder || 'Sua resposta'}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-emerald-200 outline-none focus:border-emerald-500 ${telao ? 'text-2xl' : 'text-lg'}`}
+        />
+      </label>
+      <button type="submit" disabled={!r.trim()} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-5 py-3 text-base font-black text-white hover:bg-rose-500 disabled:opacity-40">
+        <Swords className="h-5 w-5" /> Atacar
+      </button>
+    </form>
+  );
+};
+
 /* ------------------------------------------------------------------ fim + revisão dos erros */
-const TelaFim: React.FC<{ e: Estado; onDeNovo: () => void; onRecomecarAndar: () => void }> = ({ e, onDeNovo, onRecomecarAndar }) => {
+const TelaFim: React.FC<{ e: Estado; titulo: string; onDeNovo: () => void; onRecomecarAndar: () => void }> = ({ e, titulo, onDeNovo, onRecomecarAndar }) => {
   const min = Math.max(1, Math.round(((e.fim ?? Date.now()) - e.inicio) / 60000));
   const porSala = e.log;
   return (
@@ -738,7 +792,7 @@ const TelaFim: React.FC<{ e: Estado; onDeNovo: () => void; onRecomecarAndar: () 
         <span className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl ${e.vitoria ? 'bg-amber-600 text-white' : 'bg-rose-600 text-white'}`}>
           {e.vitoria ? <Crown className="h-9 w-9" /> : <Skull className="h-9 w-9" />}
         </span>
-        <h2 className="mt-3 text-3xl font-black text-white">{e.vitoria ? 'Vitória! O Dragão caiu.' : 'A equipe caiu na masmorra'}</h2>
+        <h2 className="mt-3 text-3xl font-black text-white">{e.vitoria ? titulo : 'A equipe caiu'}</h2>
         <p className="mt-2 text-slate-300">
           {e.equipe} · {e.xp} XP · {e.salasVencidas} sala{e.salasVencidas === 1 ? '' : 's'} vencida{e.salasVencidas === 1 ? '' : 's'} · {min} min
         </p>
@@ -763,9 +817,9 @@ const TelaFim: React.FC<{ e: Estado; onDeNovo: () => void; onRecomecarAndar: () 
               <p className="text-xs font-black uppercase tracking-wider text-slate-400">{r.nome} · {r.revelado ? 'solução revelada' : `${r.erros} erro${r.erros === 1 ? '' : 's'}`}</p>
               <p className="mt-1 text-[15px] font-semibold text-slate-100"><Negrito t={r.enunciado} /></p>
               {r.errei.length > 0 && (
-                <p className="mt-2 text-sm text-rose-300"><b>Vocês tentaram:</b> <span className="font-mono break-words">{r.errei.join(' · ')}</span></p>
+                <p className="mt-2 text-sm text-rose-300"><b>Vocês tentaram:</b> <span className={r.tipo === 'mc' ? '' : 'font-mono break-words'}>{r.errei.join(' · ')}</span></p>
               )}
-              <p className="mt-1 text-sm text-emerald-300"><b>Certo:</b> <span className={r.tipo === 'sql' ? 'font-mono break-words' : ''}>{r.certo}</span></p>
+              <p className="mt-1 text-sm text-emerald-300"><b>Certo:</b> <span className={r.tipo === 'mc' ? '' : 'font-mono break-words'}>{r.certo}</span></p>
               <p className="mt-2 rounded-xl bg-emerald-500/10 p-2.5 text-sm text-slate-200"><b>Por quê?</b> {r.explica}</p>
             </li>
           ))}

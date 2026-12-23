@@ -56,9 +56,16 @@ export interface Opcao {
   /** por que esta opção está certa ou errada (aparece depois da resposta) */
   pq: string;
 }
+/** Erro comum numa resposta curta e a explicação de por que está errado. */
+export interface ErroComum {
+  r: string;
+  pq: string;
+}
 export type Desafio =
   | { tipo: 'sql'; enunciado: string; ref: string; ordem?: boolean; dica: string; explica: string }
-  | { tipo: 'mc'; enunciado: string; opcoes: Opcao[]; dica?: string; explica: string };
+  | { tipo: 'mc'; enunciado: string; opcoes: Opcao[]; dica?: string; explica: string }
+  /** resposta curta digitada (número, atalho, fórmula, comando); `aceitas[0]` é a forma mostrada na revisão */
+  | { tipo: 'texto'; enunciado: string; aceitas: string[]; comuns?: ErroComum[]; dica: string; explica: string; placeholder?: string };
 
 export type TipoSala = 'monstro' | 'armadilha' | 'bau' | 'guardiao' | 'chefe';
 export interface Sala {
@@ -446,7 +453,32 @@ export const ANDARES: Andar[] = [
   },
 ];
 
-export const salaPorId = (id: string) => SALAS.find((s) => s.id === id);
+/** Uma campanha: disciplina, andares e salas. As salas de todas as campanhas têm ids únicos. */
+export interface Campanha {
+  id: 'sql' | 'info';
+  titulo: string;
+  disciplina: string;
+  resumo: string;
+  andares: Andar[];
+  salas: Sala[];
+  /** nomes das classes nesta campanha (os poderes são os mesmos) */
+  nomesClasses: Record<Classe['id'], string>;
+  vitoria: string;
+  /** só nas campanhas de banco de dados */
+  tabelas?: typeof TABELAS_MASMORRA;
+}
+
+export const CAMPANHA_SQL: Campanha = {
+  id: 'sql',
+  titulo: 'A Masmorra dos Dados',
+  disciplina: 'Banco de Dados (SQL)',
+  resumo: 'Quatro andares, monstros que só caem com a consulta SQL certa e um Dragão no fundo.',
+  andares: ANDARES,
+  salas: SALAS,
+  nomesClasses: { guardiao: 'Guardião do Esquema', arcanista: 'Arcanista das Consultas', batedor: 'Batedor dos Índices', curandeiro: 'Curandeiro da Integridade' },
+  vitoria: 'Vitória! O Dragão caiu.',
+  tabelas: TABELAS_MASMORRA,
+};
 
 /** O que o baú dá, sorteado pelo dado: poção (cura 3), dica extra ou ouro. */
 export const RECOMPENSAS_BAU = [
@@ -455,3 +487,9 @@ export const RECOMPENSAS_BAU = [
   { min: 15, t: 'um Pergaminho de Dica (+1 dica)', efeito: 'dica' as const, v: 1 },
   { min: 20, t: 'o Anel da Consulta (+1 poção e +1 dica)', efeito: 'lendario' as const, v: 1 },
 ];
+
+/* As demais campanhas ficam em arquivos próprios e entram aqui. */
+import { CAMPANHA_INFO } from './masmorraInformatica';
+export const CAMPANHAS: Campanha[] = [CAMPANHA_SQL, CAMPANHA_INFO];
+export const campanhaPorId = (id: string | undefined) => CAMPANHAS.find((c) => c.id === id) ?? CAMPANHA_SQL;
+export const salaPorId = (id: string) => CAMPANHAS.flatMap((c) => c.salas).find((s) => s.id === id);
