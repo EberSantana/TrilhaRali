@@ -599,7 +599,7 @@ export const MasmModule: React.FC = () => {
                 <D20
                   valor={feedback.d20}
                   alvo={ESQUIVA}
-                  legenda={feedback.dano ? `Precisava de ${ESQUIVA} ou mais para esquivar. O ${sala.nome} acerta: −${feedback.dano} coração${feedback.dano > 1 ? 'ões' : ''}.` : 'Esquiva perfeita! Vocês não perderam vida.'}
+                  legenda={feedback.dano ? `Precisava de ${ESQUIVA} ou mais para esquivar. O ${sala.nome} acerta: −${feedback.dano} ${feedback.dano > 1 ? 'corações' : 'coração'}.` : 'Esquiva perfeita! Vocês não perderam vida.'}
                 />
               )}
             </div>

@@ -119,3 +119,20 @@ test('resposta curta: tolera maiúsculas, espaços, acentos e "control"; explica
   if (salvar.tipo !== 'texto') throw new Error('tipo');
   assert.ok(conferirTexto('ctrl + b', salvar.aceitas).ok && conferirTexto('CTRL+S', salvar.aceitas).ok);
 });
+
+test('Redes e Segurança: respostas com variações comuns de escrita', () => {
+  const t = (id: string, r: string, i = 0) => {
+    const d = salaPorId(id)!.desafios[i];
+    if (d.tipo !== 'texto') throw new Error(id);
+    return conferirTexto(r, d.aceitas, d.comuns);
+  };
+  assert.ok(t('rd4-ipconfig', 'IPCONFIG /ALL').ok);
+  assert.ok(t('rd-chefe-hidra', 'Gateway Padrão', 2).ok);
+  assert.ok(t('rd1-distancia', '100 metros').ok);
+  assert.match(t('rd3-hosts', '256').motivo, /broadcast/);
+  assert.ok(t('sg1-guardiao', 'regra 3-2-1').ok);
+  assert.ok(t('sg4-lgpd', 'Lei 13.709').ok && t('sg4-lgpd', '13709/2018').ok);
+  assert.match(t('sg4-lgpd', '12.965').motivo, /Marco Civil/);
+  assert.match(t('sg3-cesar', 'XYZ').motivo, /para trás/);
+  assert.ok(t('sg-chefe-ransomware', 'anpd', 2).ok);
+});
