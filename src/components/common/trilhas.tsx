@@ -67,8 +67,8 @@ export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem' | 'masm',
   masm: {
     accent: 'orange',
     icon: <Castle className="w-5 h-5" />,
-    title: 'Masmorra dos Dados',
-    tagline: 'RPG cooperativo de SQL e de Informática Básica, no celular, no PC ou no telão',
+    title: 'RPGBox',
+    tagline: 'RPG em equipe no celular, no PC ou no telão: A Masmorra dos Dados (SQL) e A Torre do Computador (Informática Básica)',
     comoJogar: [
       { titulo: 'Monte a equipe', texto: 'Escolha a aventura (Banco de Dados ou Informática Básica), jogue neste aparelho ou no telão, dê um nome à equipe e escolha a classe.' },
       { titulo: 'Escolha as portas', texto: 'Em cada andar a equipe abre 2 portas e enfrenta o guardião. No telão, a turma vota e o professor clica.' },

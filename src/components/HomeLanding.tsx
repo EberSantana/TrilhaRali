@@ -27,7 +27,7 @@ const JOGOS = [
   { id: 'cruz', modo: 'Individual', titulo: 'Cruzada Online', sub: 'Conhecimento de forma divertida', claro: { c: '#1D6FE0', f: '#E4F0FF' }, escuro: { c: '#60A5FA' } },
   { id: 'desv', modo: 'Em dupla', titulo: 'Desvendando', sub: 'Investigue, analise e resolva', claro: { c: '#7C3AED', f: '#F1EAFF' }, escuro: { c: '#A78BFA' } },
   { id: 'quem', modo: 'Individual', titulo: 'Quem sou eu?', sub: 'Adivinhe o conceito pelas dicas', claro: { c: '#E11D48', f: '#FFE4EA' }, escuro: { c: '#FB7185' } },
-  { id: 'masm', modo: 'Equipe ou telão', titulo: 'Masmorra dos Dados', sub: 'RPG de SQL e Informática Básica', claro: { c: '#B45309', f: '#FEF3C7' }, escuro: { c: '#FBBF24' } },
+  { id: 'masm', modo: 'Equipe ou telão', titulo: 'RPGBox', sub: 'RPG em equipe: SQL e Informática Básica', claro: { c: '#B45309', f: '#FEF3C7' }, escuro: { c: '#FBBF24' } },
 ] as const;
 
 const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }) => {
@@ -104,7 +104,7 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ isTeacher, onOpenRali,
               Jogos e Desafios
             </h1>
             <p className="mt-1.5 max-w-md text-base leading-snug" style={{ color: claro ? '#1E293B' : '#E2E8F0' }}>
-              Fixe o que estudou jogando: capture bandeiras, resolva cruzadas, desvende casos e descubra quem é quem com a turma.
+              Fixe o que estudou jogando: capture bandeiras, resolva cruzadas, desvende casos, descubra quem é quem e enfrente monstros no RPGBox com a turma.
             </p>
           </div>
           <img src={heroImg} alt="" className="hidden max-h-[120px] w-full object-contain object-right md:block" />

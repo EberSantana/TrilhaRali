@@ -18,6 +18,7 @@ import {
   Search,
   GraduationCap,
   HelpCircle,
+  Castle,
 } from 'lucide-react';
 import { AvisoServidor } from './common/AvisoServidor';
 
@@ -38,6 +39,7 @@ interface TeacherHubProps {
   onOpenCruzRooms: () => void;
   onOpenDesvRooms: () => void;
   onOpenQuemRooms: () => void;
+  onOpenRpgbox: () => void;
   onOpenTurmas: () => void;
   onOpenAoVivo: () => void;
   onOpenAccount: () => void;
@@ -186,6 +188,7 @@ export const TeacherHub: React.FC<TeacherHubProps> = (p) => {
         <Tool title="Cruzada Online" description="Palavras cruzadas por assunto; sem sala, a turma usa o Treino livre." icon={<Puzzle className="w-5 h-5" />} onClick={p.onOpenCruzRooms} />
         <Tool title="Desvendando" description="Casos de mistério em dupla, liberados por você durante a aula." icon={<Search className="w-5 h-5" />} onClick={p.onOpenDesvRooms} />
         <Tool title="Quem sou eu?" description="O aluno adivinha o conceito pelas dicas: fácil, média ou difícil, XP fixo ou corrida." icon={<HelpCircle className="w-5 h-5" />} onClick={p.onOpenQuemRooms} />
+        <Tool title="RPGBox" description="RPG em equipe para o telão ou o celular: A Masmorra dos Dados (SQL) e A Torre do Computador (Informática Básica). Não precisa criar sala: abra e escolha a aventura." icon={<Castle className="w-5 h-5" />} onClick={p.onOpenRpgbox} />
       </Section>
 
       <Section title="Ferramentas">
