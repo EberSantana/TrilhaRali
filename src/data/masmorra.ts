@@ -455,7 +455,7 @@ export const ANDARES: Andar[] = [
 
 /** Uma campanha: disciplina, andares e salas. As salas de todas as campanhas têm ids únicos. */
 export interface Campanha {
-  id: 'sql' | 'info';
+  id: 'sql' | 'info' | 'redes' | 'seg';
   titulo: string;
   disciplina: string;
   resumo: string;
@@ -490,6 +490,8 @@ export const RECOMPENSAS_BAU = [
 
 /* As demais campanhas ficam em arquivos próprios e entram aqui. */
 import { CAMPANHA_INFO } from './masmorraInformatica';
-export const CAMPANHAS: Campanha[] = [CAMPANHA_SQL, CAMPANHA_INFO];
+import { CAMPANHA_REDES } from './masmorraRedes';
+import { CAMPANHA_SEG } from './masmorraSeguranca';
+export const CAMPANHAS: Campanha[] = [CAMPANHA_SQL, CAMPANHA_INFO, CAMPANHA_REDES, CAMPANHA_SEG];
 export const campanhaPorId = (id: string | undefined) => CAMPANHAS.find((c) => c.id === id) ?? CAMPANHA_SQL;
 export const salaPorId = (id: string) => CAMPANHAS.flatMap((c) => c.salas).find((s) => s.id === id);

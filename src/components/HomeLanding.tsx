@@ -27,7 +27,7 @@ const JOGOS = [
   { id: 'cruz', modo: 'Individual', titulo: 'Cruzada Online', sub: 'Conhecimento de forma divertida', claro: { c: '#1D6FE0', f: '#E4F0FF' }, escuro: { c: '#60A5FA' } },
   { id: 'desv', modo: 'Em dupla', titulo: 'Desvendando', sub: 'Investigue, analise e resolva', claro: { c: '#7C3AED', f: '#F1EAFF' }, escuro: { c: '#A78BFA' } },
   { id: 'quem', modo: 'Individual', titulo: 'Quem sou eu?', sub: 'Adivinhe o conceito pelas dicas', claro: { c: '#E11D48', f: '#FFE4EA' }, escuro: { c: '#FB7185' } },
-  { id: 'masm', modo: 'Equipe ou telão', titulo: 'RPGBox', sub: 'RPG em equipe: SQL e Informática Básica', claro: { c: '#B45309', f: '#FEF3C7' }, escuro: { c: '#FBBF24' } },
+  { id: 'masm', modo: 'Equipe ou telão', titulo: 'RPGBox', sub: 'RPG em equipe: SQL, Informática, Redes e Segurança', claro: { c: '#B45309', f: '#FEF3C7' }, escuro: { c: '#FBBF24' } },
 ] as const;
 
 const Icone: React.FC<{ id: string; tam?: string }> = ({ id, tam = 'h-12 w-12' }) => {
