@@ -8,7 +8,7 @@ const trecho = (de: string, ate: string) => CTF_APPS_SCRIPT.slice(CTF_APPS_SCRIP
 type Row = Record<string, unknown> & { _row: number };
 
 function servidor() {
-  const sheets: Record<string, Row[]> = { RpgSalas: [], RpgEquipes: [], RpgVotos: [], DesvSalas: [], CtfSalas: [] };
+  const sheets: Record<string, Row[]> = { RpgSalas: [], RpgEquipes: [], RpgVotos: [], DesvSalas: [], CtfSalas: [], Turmas: [], CtfAlunos: [], CtfCapturas: [], CtfErros: [], CtfMissoes: [], DesvDuplas: [], DesvRanking: [] };
   let n = 0;
   let t = 0;
   const ctx: Record<string, unknown> = {
@@ -22,11 +22,14 @@ function servidor() {
     randomFrom: () => `k${++t}`,
     TOKEN_CHARS: 'ABC',
     fail: (m: string) => { throw new Error(m); },
+    tipoOut: () => 'ctf',
+    isCruz: () => false,
+    parseList: (v: unknown) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean),
     requireBancoKey: (req: { chave?: string }) => { if (req.chave !== 'chave-banco') throw new Error('Chave do banco inválida.'); },
   };
   vm.createContext(ctx);
   vm.runInContext(trecho('function norm(s)', 'function randomFrom'), ctx);
-  vm.runInContext(trecho('// ---------- RPGBox', '// ---------- Analise da turma'), ctx);
+  vm.runInContext(trecho('// ---------- RPGBox', '// ---------- Grande ranking da Cruzada'), ctx);
   const call = (fn: string, req: Record<string, unknown>) => JSON.parse(JSON.stringify((ctx[fn] as (r: unknown) => unknown)(req)));
   return { sheets, call };
 }
@@ -133,4 +136,62 @@ test('lista as salas com a chave do banco e apaga de vez', () => {
   s.call('rpgApagar', { token: a.token, adminKey: a.adminKey });
   assert.equal(s.sheets.RpgEquipes.length, 0);
   assert.equal(s.call('rpgSalasList', { chave: 'chave-banco' }).salas.length, 1);
+});
+
+const turmaComAlunos = (s: ReturnType<typeof servidor>) => {
+  s.sheets.Turmas.push({ id: 'T1', nome: '2º A', alunos: JSON.stringify([{ m: '1', n: 'Ana Souza' }, { m: '2', n: 'Bruno Lima' }, { m: '3', n: 'Caio Reis' }, { m: '4', n: 'Duda Melo' }]), _row: 2 });
+};
+
+test('sala ligada à turma: nomes da lista, sem repetir aluno em duas equipes, XP nas notas e na análise', () => {
+  const s = servidor();
+  turmaComAlunos(s);
+  assert.throws(() => s.call('createRpgRoom', { campanha: 'sql', turma: 'T9' }), /Turma não encontrada/);
+  const { token, turma } = s.call('createRpgRoom', { nome: 'Banco', campanha: 'sql', modo: 'equipes', turma: 'T1' });
+  assert.equal(turma, 'T1');
+  const previa = s.call('rpgRanking', { token });
+  assert.equal(previa.sala.turma, true);
+  assert.deepEqual(previa.turma.alunos, ['Ana Souza', 'Bruno Lima', 'Caio Reis', 'Duda Melo']);
+  assert.throws(() => s.call('rpgEntrar', { token, gid: A, nome: 'Equipe 1', integrantes: 'Fulano' }), /nome na lista/);
+  assert.throws(() => s.call('rpgEntrar', { token, gid: A, nome: 'Equipe 1', integrantes: '' }), /integrantes/);
+  const e = s.call('rpgEntrar', { token, gid: A, nome: 'Equipe 1', integrantes: 'ana souza, BRUNO LIMA' });
+  assert.equal(e.equipe.integrantes, 'Ana Souza, Bruno Lima');
+  assert.throws(() => s.call('rpgEntrar', { token, gid: B, nome: 'Equipe 2', integrantes: 'Caio Reis, Ana Souza' }), /Ana Souza já está na equipe Equipe 1/);
+  s.call('rpgEntrar', { token, gid: B, nome: 'Equipe 2', integrantes: ['Caio Reis'] });
+  assert.deepEqual(s.call('rpgRanking', { token, gid: B }).turma.ocupados, ['Ana Souza', 'Bruno Lima']);
+  s.call('rpgSalvar', { token, gid: A, progresso: progresso({ xp: 90, salas: 5, log: [{ nome: 'x', enunciado: 'y', tipo: 'sql', erros: 2, errei: [], certo: '', explica: '' }] }) });
+  s.call('rpgSalvar', { token, gid: B, progresso: progresso({ xp: 40, salas: 2 }) });
+
+  const notas = s.call('turmaNotas', { id: 'T1', chave: 'chave-banco' });
+  const de = (n: string) => notas.alunos.find((a: { n: string }) => a.n === n);
+  assert.equal(notas.salas, 1);
+  assert.equal(de('Ana Souza').rpg, 90);
+  assert.equal(de('Bruno Lima').total, 90);
+  assert.equal(de('Caio Reis').rpg, 40);
+  assert.equal(de('Duda Melo').total, 0);
+
+  const an = s.call('turmaAnalise', { id: 'T1', chave: 'chave-banco' });
+  assert.deepEqual(an.salas.map((x: { tipo: string; participantes: number }) => [x.tipo, x.participantes]), [['rpg', 2]]);
+  const ana = an.alunos.find((a: { n: string }) => a.n === 'Ana Souza');
+  assert.equal(ana.rpg, 90);
+  assert.equal(ana.acertos, 5);
+  assert.equal(ana.salas, 1);
+});
+
+test('turma no telão: aluno entra pelo nome da lista e recebe o XP do telão', () => {
+  const s = servidor();
+  turmaComAlunos(s);
+  const { token } = s.call('createRpgRoom', { nome: 'Telão', campanha: 'info', modo: 'turma', turma: 'T1' });
+  const telao = `telao_${token}`;
+  s.call('rpgEntrar', { token, gid: telao, nome: 'Telão da turma' });
+  const e = s.call('rpgEntrar', { token, gid: A, nome: 'duda melo' });
+  assert.equal(e.equipe.nome, 'Duda Melo');
+  assert.throws(() => s.call('rpgEntrar', { token, gid: B, nome: 'Duda Melo' }), /outro celular/);
+  s.call('rpgEntrar', { token, gid: B, nome: 'Caio Reis' });
+  s.call('rpgSalvar', { token, gid: telao, progresso: progresso({ xp: 150, salas: 6 }) });
+  const notas = s.call('turmaNotas', { id: 'T1', chave: 'chave-banco' });
+  const de = (n: string) => notas.alunos.find((a: { n: string }) => a.n === n);
+  assert.equal(de('Duda Melo').rpg, 150);
+  assert.equal(de('Caio Reis').rpg, 150);
+  assert.equal(de('Ana Souza').rpg, 0);
+  assert.equal(s.call('turmaAnalise', { id: 'T1', chave: 'chave-banco' }).salas[0].participantes, 2);
 });

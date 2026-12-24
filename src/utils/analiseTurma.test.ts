@@ -36,8 +36,8 @@ test('perguntas e assuntos mais difíceis primeiro; CSV com a coluna de atençã
   assert.equal(perguntasDificeis(base)[0].taxa, 33);
   assert.equal(assuntosOrdenados(base)[0].assunto, 'Modelagem');
   const csv = analiseCsv(base);
-  assert.match(csv, /Bruno;1;90;90;0;0;0;2;6;25;Erra mais do que acerta/);
-  assert.match(csv, /Davi;0;0;0;0;0;0;0;0;;Não participou/);
+  assert.match(csv, /Bruno;1;90;90;0;0;0;0;2;6;25;Erra mais do que acerta/);
+  assert.match(csv, /Davi;0;0;0;0;0;0;0;0;0;;Não participou/);
 });
 
 test('sumiu: jogou antes, mas não as 2 salas mais recentes (com 3 ou mais salas)', () => {

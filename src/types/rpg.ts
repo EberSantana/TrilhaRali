@@ -8,6 +8,14 @@ export interface RpgSala {
   status: 'aberta' | 'encerrada';
   campanha: RpgCampanha;
   modo: RpgModo;
+  /** Sala ligada a uma turma cadastrada (servidor v41+). */
+  turma?: boolean;
+}
+/** Lista da turma na entrada (rpgRanking, servidor v41+). */
+export interface RpgTurmaInfo {
+  nome: string;
+  alunos: string[];
+  ocupados: string[];
 }
 export interface RpgRankingItem {
   pos: number;
@@ -38,6 +46,7 @@ export interface RpgEstado {
   ranking: RpgRankingItem[];
   votacao: RpgVotacao | null;
   equipe?: { nome: string; integrantes: string; xp: number; andar: number };
+  turma?: RpgTurmaInfo | null;
 }
 export interface RpgRegistro {
   nome: string;

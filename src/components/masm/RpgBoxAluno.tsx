@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, KeyRound, Loader2, LogOut, Monitor, Trophy, Users, Vote } from 'lucide-react';
 import type { RpgEstado } from '../../types/rpg';
+import { ListaBusca, NomeDestaque } from '../turmas/BuscaNome';
+import { EscolhaIntegrantes } from '../turmas/EscolhaIntegrantes';
 import { ctfCall, getCtfApiUrl } from '../../utils/ctfApi';
 import { RpgSessao, gidDoAparelho, gravarSessaoRpg, lerSessaoRpg, msgErroRpg, tokenDoLinkRpg } from '../../utils/rpgSala';
 import { campanhaPorId } from '../../data/masmorra';
@@ -134,7 +136,7 @@ const EntradaSala: React.FC<{ gid: string; erroInicial: string; onCancelar: () =
     let vivo = true;
     const h = window.setTimeout(async () => {
       try {
-        const r = await ctfCall<RpgEstado>('rpgRanking', { token: t });
+        const r = await ctfCall<RpgEstado>('rpgRanking', { token: t, gid });
         if (vivo) {
           setPrevia(r);
           setErro('');
@@ -147,9 +149,10 @@ const EntradaSala: React.FC<{ gid: string; erroInicial: string; onCancelar: () =
       vivo = false;
       window.clearTimeout(h);
     };
-  }, [token]);
+  }, [token, gid]);
 
   const turma = previa?.sala.modo === 'turma';
+  const lista = previa?.turma ?? null;
   const entrar = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setBusy(true);
@@ -190,18 +193,38 @@ const EntradaSala: React.FC<{ gid: string; erroInicial: string; onCancelar: () =
             {previa.sala.status === 'encerrada' && <p className="mt-1 text-xs font-bold text-rose-300">Esta sala já foi encerrada.</p>}
           </div>
         )}
-        <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{turma ? 'Seu nome' : 'Nome da equipe'}</span>
-          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={30} autoComplete="off" placeholder={turma ? 'Ana Souza' : 'Os Normalizadores'} className={input} />
-        </label>
-        {!turma && (
+        {turma && lista ? (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-300">Seu nome <span className="font-normal normal-case text-slate-500">({lista.nome})</span></span>
+            {nome ? (
+              <p className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-sm">
+                <NomeDestaque nome={nome} />
+                <button type="button" onClick={() => setNome('')} className="text-xs font-bold text-slate-300 hover:underline">Trocar</button>
+              </p>
+            ) : (
+              <ListaBusca alunos={lista.alunos} ocupados={lista.ocupados} onEscolher={setNome} foco="focus:ring-amber-500" />
+            )}
+          </div>
+        ) : (
+          <label className="block space-y-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{turma ? 'Seu nome' : 'Nome da equipe'}</span>
+            <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={30} autoComplete="off" placeholder={turma ? 'Ana Souza' : 'Os Normalizadores'} className={input} />
+          </label>
+        )}
+        {!turma && lista && (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-300">Integrantes <span className="font-normal normal-case text-slate-500">(toque no nome de cada um · {lista.nome})</span></span>
+            <EscolhaIntegrantes alunos={lista.alunos} ocupados={lista.ocupados} value={integrantes} onChange={setIntegrantes} max={6} />
+          </div>
+        )}
+        {!turma && !lista && (
           <label className="block space-y-1.5">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Integrantes <span className="font-normal normal-case text-slate-500">(para o professor saber quem é quem)</span></span>
             <input value={integrantes} onChange={(e) => setIntegrantes(e.target.value)} maxLength={160} autoComplete="off" placeholder="Ana Souza, Bruno Lima, Caio Reis" className={input} />
           </label>
         )}
         {erro && <p className="rounded-xl border border-rose-500/40 bg-rose-950/50 p-3 text-sm text-rose-200">{erro}</p>}
-        <button type="submit" disabled={busy || token.trim().length < 4 || nome.trim().length < 2} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-base font-black text-white transition hover:bg-amber-500 disabled:opacity-50">
+        <button type="submit" disabled={busy || token.trim().length < 4 || nome.trim().length < 2 || (!turma && !!lista && !integrantes.trim())} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-base font-black text-white transition hover:bg-amber-500 disabled:opacity-50">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <KeyRound className="h-5 w-5" />} Entrar na sala
         </button>
         <button type="button" onClick={onCancelar} className="w-full text-center text-xs font-semibold text-slate-400 hover:underline">Jogar sem sala, só neste aparelho</button>
