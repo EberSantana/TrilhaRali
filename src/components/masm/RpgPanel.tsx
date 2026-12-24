@@ -8,6 +8,8 @@ import { linkAlunoRpg, msgErroRpg } from '../../utils/rpgSala';
 import { BackPill } from '../common/ModuleShell';
 import { Btn, QrImage, StepTitle } from '../common/ui';
 import { MasmModule } from './MasmModule';
+import { SeletorTurma } from '../turmas/SeletorTurma';
+import { useTurmasEstado } from '../../utils/turmasApi';
 
 const K_SALAS = 'rali_rpg_salas_prof_v1';
 interface SalaGuardada {
@@ -17,6 +19,7 @@ interface SalaGuardada {
   criada: number;
   campanha: RpgCampanha;
   modo: RpgModo;
+  turmaNome?: string;
 }
 const lerSalas = (): SalaGuardada[] => {
   try {
@@ -40,6 +43,8 @@ export const RpgPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [nome, setNome] = useState('');
   const [campanha, setCampanha] = useState<RpgCampanha>('sql');
   const [modo, setModo] = useState<RpgModo>('equipes');
+  const { turmas, erro: erroTurmas } = useTurmasEstado();
+  const [turmaId, setTurmaId] = useState('');
   const [estado, setEstado] = useState<RpgEstadoProf | null>(null);
   const [erro, setErro] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,7 +64,7 @@ export const RpgPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const r = await ctfCall<{ salas: SalaGuardada[] }>('rpgSalasList', { chave });
       setSalas((atuais) => {
         const tem = new Set(atuais.map((x) => x.token));
-        const novas = r.salas.filter((x) => !tem.has(x.token)).map((x) => ({ token: x.token, adminKey: x.adminKey, nome: x.nome, criada: x.criada, campanha: x.campanha, modo: x.modo }));
+        const novas = r.salas.filter((x) => !tem.has(x.token)).map((x) => ({ token: x.token, adminKey: x.adminKey, nome: x.nome, criada: x.criada, campanha: x.campanha, modo: x.modo, turmaNome: x.turmaNome || '' }));
         const lista = [...atuais, ...novas].sort((a, b) => b.criada - a.criada);
         gravarSalas(lista);
         if (!silencioso) setSync(novas.length ? `${novas.length} sala(s) trazida(s) do servidor.` : 'Suas salas já estão em dia com o servidor.');
@@ -101,8 +106,10 @@ export const RpgPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setErro('');
     const n = nome.trim() || `${campanhaPorId(campanha).titulo} · ${new Date().toLocaleDateString('pt-BR')}`;
     try {
-      const r = await ctfCall<{ token: string; adminKey: string }>('createRpgRoom', { nome: n, campanha, modo });
-      const nova: SalaGuardada = { token: r.token, adminKey: r.adminKey, nome: n, criada: Date.now(), campanha, modo };
+      const r = await ctfCall<{ token: string; adminKey: string; turma?: string }>('createRpgRoom', { nome: n, campanha, modo, ...(turmaId ? { turma: turmaId } : {}) });
+      if (turmaId && r.turma === undefined) throw new Error('Para ligar a sala a uma turma, atualize o Apps Script da planilha para a v41 (Professor → Servidor).');
+      const turmaNome = turmas.find((t) => t.id === turmaId)?.nome ?? '';
+      const nova: SalaGuardada = { token: r.token, adminKey: r.adminKey, nome: n, criada: Date.now(), campanha, modo, turmaNome };
       const lista = [nova, ...salas];
       gravarSalas(lista);
       setSalas(lista);
@@ -157,6 +164,8 @@ export const RpgPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Nome da sala</span>
             <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} placeholder="Ex.: 1º A · Informática Básica" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:ring-2 focus:ring-amber-500" />
           </label>
+          <SeletorTurma erro={erroTurmas} turmas={turmas} value={turmaId} onChange={setTurmaId} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-amber-500" />
+          {turmaId && <p className="-mt-2 text-xs text-slate-400">Os alunos escolhem o próprio nome na lista e o XP do RPGBox entra em Turmas e notas e na análise da turma.</p>}
           <fieldset className="space-y-1.5">
             <legend className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-300">Aventura</legend>
             {CAMPANHAS.map((c) => (
@@ -194,7 +203,7 @@ export const RpgPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               <div key={s.token} className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${s.token === ativa ? 'border-amber-500/60 bg-amber-500/10' : 'border-slate-800 bg-slate-950/50'}`}>
                 <button type="button" onClick={() => setAtiva(s.token)} className="min-w-0 flex-1 text-left">
                   <p className="truncate text-sm font-bold text-white">{s.nome}</p>
-                  <p className="text-xs text-slate-400"><span className="font-mono">{s.token}</span> · {campanhaPorId(s.campanha).titulo} · {s.modo === 'turma' ? 'telão' : 'equipes'}</p>
+                  <p className="text-xs text-slate-400"><span className="font-mono">{s.token}</span> · {campanhaPorId(s.campanha).titulo} · {s.modo === 'turma' ? 'telão' : 'equipes'}{s.turmaNome ? ` · ${s.turmaNome}` : ''}</p>
                 </button>
                 <button type="button" onClick={() => void apagarDeVez(s)} aria-label={`Apagar ${s.nome} de vez`} title="Apagar de vez" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800 hover:text-rose-300">
                   <Trash2 className="h-4 w-4" />

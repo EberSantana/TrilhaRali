@@ -26,7 +26,7 @@ var SHEET_HEADERS = {
   DesvRanking: ['quando', 'nome', 'gid', 'caso', 'pontos', 'erros', 'dicas', 'token'],
   DesvSalas: ['token', 'nome', 'admin_key', 'status', 'casos', 'criada_em', 'turma', 'papeis'],
   Turmas: ['id', 'nome', 'alunos', 'atualizado_em'],
-  RpgSalas: ['token', 'nome', 'admin_key', 'status', 'campanha', 'modo', 'criada_em', 'votacao'],
+  RpgSalas: ['token', 'nome', 'admin_key', 'status', 'campanha', 'modo', 'criada_em', 'votacao', 'turma'],
   RpgEquipes: ['token', 'gid', 'nome', 'integrantes', 'entrou_em', 'classe', 'andar', 'vida', 'vida_max', 'xp', 'salas', 'fase', 'vitoria', 'erros', 'log', 'atualizado_em'],
   RpgVotos: ['token', 'chave', 'gid', 'opcao', 'quando'],
   DesvDuplas: ['token', 'gid', 'nome', 'integrantes', 'entrou_em', 'avatar'],
@@ -55,7 +55,7 @@ function fail(msg) {
 }
 
 function doGet(e) {
-  return out({ ok: true, servico: 'Trilha Rali', versao: 40, revisao: '__REVISAO__' });
+  return out({ ok: true, servico: 'Trilha Rali', versao: 41, revisao: '__REVISAO__' });
 }
 
 // ===== BACKUP SEMANAL =====
@@ -1821,7 +1821,21 @@ function rpgSalaAdmin(req) {
 }
 
 function rpgSalaOut(sala) {
-  return { token: String(sala.token), nome: String(sala.nome), status: String(sala.status) === 'encerrada' ? 'encerrada' : 'aberta', campanha: String(sala.campanha), modo: String(sala.modo) === 'turma' ? 'turma' : 'equipes' };
+  return { token: String(sala.token), nome: String(sala.nome), status: String(sala.status) === 'encerrada' ? 'encerrada' : 'aberta', campanha: String(sala.campanha), modo: String(sala.modo) === 'turma' ? 'turma' : 'equipes', turma: !!String(sala.turma || '') };
+}
+
+// Sala ligada a uma turma: lista de nomes para o aluno escolher e os nomes que ja entraram (em outra equipe ou celular)
+function rpgTelaoGid(sala) { return 'telao_' + String(sala.token); }
+function rpgMembros(d) { return String(d.integrantes || '').split(',').map(function (n) { return n.trim(); }).filter(function (n) { return n; }); }
+function rpgTurmaInfo(sala, gid) {
+  var turma = turmaLer(sala.turma);
+  if (!turma) return null;
+  var ocupados = [];
+  readRows('RpgEquipes').forEach(function (d) {
+    if (String(d.token) !== String(sala.token) || String(d.gid) === String(gid || '')) return;
+    rpgMembros(d).forEach(function (n) { ocupados.push(n); });
+  });
+  return { nome: turma.nome, alunos: turma.alunos.map(function (a) { return a.n; }), ocupados: ocupados };
 }
 
 function createRpgRoom(req) {
@@ -1835,8 +1849,9 @@ function createRpgRoom(req) {
   do { token = genToken(); } while (existentes.indexOf(token) >= 0);
   var adminKey = randomFrom(TOKEN_CHARS + 'abcdefghijkmnpqrstuvwxyz', 24);
   var nome = rpgTexto(req.nome || 'RPGBox', 80) || 'RPGBox';
-  appendObj('RpgSalas', { token: token, nome: nome, admin_key: adminKey, status: 'aberta', campanha: campanha, modo: modo, criada_em: new Date().toISOString(), votacao: '' });
-  return { token: token, adminKey: adminKey, campanha: campanha, modo: modo };
+  var turma = turmaIdValido(req.turma);
+  appendObj('RpgSalas', { token: token, nome: nome, admin_key: adminKey, status: 'aberta', campanha: campanha, modo: modo, criada_em: new Date().toISOString(), votacao: '', turma: turma });
+  return { token: token, adminKey: adminKey, campanha: campanha, modo: modo, turma: turma };
 }
 
 function rpgEquipe(token, gid) {
@@ -1851,6 +1866,23 @@ function rpgEntrar(req) {
   var nome = rpgTexto(req.nome, 30);
   if (nome.length < 2 || !/[A-Za-zÀ-ÿ0-9]/.test(nome)) fail('Escreva o nome da equipe (pelo menos 2 letras).');
   var integrantes = rpgTexto(req.integrantes, 160);
+  if (sala.turma && gid !== rpgTelaoGid(sala)) {
+    // nomes da lista da turma: cada aluno so pode estar em uma equipe (ou um celular) por sala
+    var turmaMode = String(sala.modo) === 'turma';
+    var lista = turmaMode ? [String(req.nome || '')] : (Array.isArray(req.integrantes) ? req.integrantes : String(req.integrantes || '').split(','));
+    lista = lista.map(function (n) { return String(n).trim(); }).filter(function (n) { return n; });
+    if (!lista.length) fail(turmaMode ? 'Escolha o seu nome na lista.' : 'Escolha os integrantes da equipe na lista da turma.');
+    if (lista.length > 6) fail('Uma equipe pode ter até 6 integrantes.');
+    lista = lista.map(function (n) { return nomeDaTurma(sala.turma, n); });
+    var vistos = {};
+    lista.forEach(function (n) { if (vistos[norm(n)]) fail(n + ' foi escolhido duas vezes.'); vistos[norm(n)] = 1; });
+    readRows('RpgEquipes').forEach(function (d) {
+      if (String(d.token) !== token || String(d.gid) === gid) return;
+      rpgMembros(d).forEach(function (n) { if (vistos[norm(n)]) fail(n + (turmaMode ? ' já entrou nesta sala em outro celular. Fale com o professor.' : ' já está na equipe ' + String(d.nome) + '.')); });
+    });
+    integrantes = safeText(lista.join(', '));
+    if (turmaMode) nome = safeText(lista[0].substring(0, 30));
+  }
   var outra = readRows('RpgEquipes').filter(function (d) { return String(d.token) === token && String(d.gid) !== gid && norm(String(d.nome)) === norm(nome); })[0];
   if (outra) fail('Já existe "' + String(outra.nome) + '" nesta sala. Escolham outro nome.');
   var ja = rpgEquipe(token, gid);
@@ -1925,7 +1957,10 @@ function rpgEstado(req) {
 
 // Telao: ranking e votacao (publico, como o ranking do Desvendando)
 function rpgRanking(req) {
-  return rpgEstado({ token: req.token });
+  var out = rpgEstado({ token: req.token });
+  var sala = rpgSala(req.token);
+  if (sala.turma) out.turma = rpgTurmaInfo(sala, req.gid ? rpgGid(req.gid) : '');
+  return out;
 }
 
 function rpgVotar(req) {
@@ -1984,7 +2019,8 @@ function rpgSalasList(req) {
   return {
     salas: readRows('RpgSalas').slice(-200).reverse().map(function (r) {
       var s = rpgSalaOut(r);
-      return { token: s.token, nome: s.nome, adminKey: String(r.admin_key), status: s.status, campanha: s.campanha, modo: s.modo, criada: new Date(r.criada_em).getTime() || 0, equipes: equipes[s.token] || 0 };
+      var tu = r.turma ? turmaLer(r.turma) : null;
+      return { token: s.token, nome: s.nome, adminKey: String(r.admin_key), status: s.status, campanha: s.campanha, modo: s.modo, turmaNome: tu ? tu.nome : '', criada: new Date(r.criada_em).getTime() || 0, equipes: equipes[s.token] || 0 };
     })
   };
 }
@@ -2004,6 +2040,35 @@ function rpgApagar(req) {
   return { ok: true, apagadas: total };
 }
 
+// Pontos do RPGBox por aluno nas salas da turma. Equipes: o XP da equipe vale para cada integrante. Turma no telao:
+// o XP do telao vale para cada aluno que entrou com o celular. acertos = salas vencidas; erros = erros da equipe.
+function rpgCreditosTurma(turmaId, credita) {
+  var salas = {};
+  readRows('RpgSalas').forEach(function (r) { if (String(r.turma) === String(turmaId)) salas[String(r.token)] = r; });
+  var telao = {}, alunosSala = {}, participantes = {};
+  readRows('RpgEquipes').forEach(function (d) {
+    var token = String(d.token);
+    var sala = salas[token];
+    if (!sala) return;
+    var ponto = { xp: Number(d.xp) || 0, acertos: Number(d.salas) || 0, erros: Number(d.erros) || 0, quando: Date.parse(String(d.atualizado_em || d.entrou_em)) || 0 };
+    if (String(d.gid) === rpgTelaoGid(sala)) { telao[token] = ponto; return; }
+    participantes[token] = (participantes[token] || 0) + 1;
+    if (String(sala.modo) === 'turma') {
+      (alunosSala[token] = alunosSala[token] || []).push({ membros: rpgMembros(d), quando: Date.parse(String(d.entrou_em)) || 0 });
+      return;
+    }
+    rpgMembros(d).forEach(function (n) { credita(n, ponto.xp, token, ponto.acertos, ponto.erros, ponto.quando); });
+  });
+  Object.keys(alunosSala).forEach(function (token) {
+    var p = telao[token] || { xp: 0, acertos: 0, erros: 0, quando: 0 };
+    alunosSala[token].forEach(function (a) { a.membros.forEach(function (n) { credita(n, p.xp, token, p.acertos, p.erros, Math.max(p.quando, a.quando)); }); });
+  });
+  return Object.keys(salas).map(function (token) {
+    var r = salas[token];
+    return { token: token, nome: String(r.nome), tipo: 'rpg', status: String(r.status), criada: String(r.criada_em), participantes: participantes[token] || 0 };
+  });
+}
+
 // ---------- Analise da turma (professor) ----------
 // Junta todas as salas ligadas a turma: participacao e desempenho de cada aluno, perguntas mais dificeis
 // (acertos e tentativas erradas), assuntos (pacote) e casos do Desvendando.
@@ -2020,7 +2085,7 @@ function turmaAnalise(req) {
 
   var alunos = {};
   t.alunos.forEach(function (a) {
-    alunos[norm(a.n)] = { n: a.n, total: 0, ctf: 0, cruz: 0, rali: 0, desv: 0, quem: 0, salas: {}, acertos: 0, erros: 0, ultimo: 0 };
+    alunos[norm(a.n)] = { n: a.n, total: 0, ctf: 0, cruz: 0, rali: 0, desv: 0, quem: 0, rpg: 0, salas: {}, acertos: 0, erros: 0, ultimo: 0 };
   });
   var credita = function (nome, campo, pts, token, acertos, erros, quando) {
     var x = alunos[norm(nome)];
@@ -2094,6 +2159,7 @@ function turmaAnalise(req) {
     var quando = Date.parse(String(r.quando)) || 0;
     (integrantesDe[token + '|' + String(r.gid)] || []).forEach(function (n) { credita(n, 'desv', Number(r.pontos) || 0, token, 1, Number(r.erros) || 0, quando); });
   });
+  var rpgSalas = rpgCreditosTurma(t.id, function (n, pts, token, ac, er, q) { credita(n, 'rpg', pts, token, ac, er, q); });
   var duplasTotal = 0;
   Object.keys(duplasSala).forEach(function (k) { duplasTotal += duplasSala[k]; });
 
@@ -2103,10 +2169,10 @@ function turmaAnalise(req) {
       return { token: String(r.token), nome: String(r.nome), tipo: tipoOut(r), status: String(r.status), criada: String(r.criada_em), participantes: participantes[String(r.token)] || 0 };
     }).concat(dsalas.map(function (r) {
       return { token: String(r.token), nome: String(r.nome), tipo: 'desv', status: String(r.status), criada: String(r.criada_em), participantes: duplasSala[String(r.token)] || 0 };
-    })),
+    })).concat(rpgSalas),
     alunos: t.alunos.map(function (a) {
       var x = alunos[norm(a.n)];
-      return { n: x.n, total: x.total, ctf: x.ctf, cruz: x.cruz, rali: x.rali, desv: x.desv, quem: x.quem, salas: Object.keys(x.salas).length, tokens: Object.keys(x.salas), acertos: x.acertos, erros: x.erros, ultimo: x.ultimo };
+      return { n: x.n, total: x.total, ctf: x.ctf, cruz: x.cruz, rali: x.rali, desv: x.desv, quem: x.quem, rpg: x.rpg, salas: Object.keys(x.salas).length, tokens: Object.keys(x.salas), acertos: x.acertos, erros: x.erros, ultimo: x.ultimo };
     }),
     perguntas: listaPerg,
     assuntos: Object.keys(assuntos).map(function (k) { return assuntos[k]; }),
@@ -2236,7 +2302,7 @@ function turmaNotas(req) {
   var tipoDe = {};
   salas.forEach(function (r) { tipoDe[String(r.token)] = tipoOut(r); });
   var notas = {};
-  t.alunos.forEach(function (a) { notas[norm(a.n)] = { m: a.m, n: a.n, ctf: 0, cruz: 0, rali: 0, desv: 0, quem: 0 }; });
+  t.alunos.forEach(function (a) { notas[norm(a.n)] = { m: a.m, n: a.n, ctf: 0, cruz: 0, rali: 0, desv: 0, quem: 0, rpg: 0 }; });
   readRows('CtfAlunos').forEach(function (r) {
     var tipo = tipoDe[String(r.token)];
     if (!tipo) return;
@@ -2261,12 +2327,13 @@ function turmaNotas(req) {
     if (!membros) return;
     membros.forEach(function (n) { var x = notas[norm(n)]; if (x) x.desv += Number(r.pontos) || 0; });
   });
+  var rpgSalas = rpgCreditosTurma(t.id, function (n, pts) { var x = notas[norm(n)]; if (x) x.rpg += pts; });
   var alunos = t.alunos.map(function (a) {
     var x = notas[norm(a.n)];
-    x.total = x.ctf + x.cruz + x.rali + x.desv + x.quem;
+    x.total = x.ctf + x.cruz + x.rali + x.desv + x.quem + x.rpg;
     return x;
   });
-  return { turma: { id: t.id, nome: t.nome }, salas: salas.length + desvSalas.length, alunos: alunos };
+  return { turma: { id: t.id, nome: t.nome }, salas: salas.length + desvSalas.length + rpgSalas.length, alunos: alunos };
 }
 
 // ---------- Grande ranking da Cruzada (treino livre) ----------
@@ -2909,5 +2976,5 @@ function revisaoDe(texto: string): string {
 
 /** Revisão que o site espera do servidor. O doGet do script publicado devolve a mesma revisão. */
 export const REVISAO_SCRIPT = revisaoDe(SCRIPT_BASE);
-export const VERSAO_SCRIPT = 40;
+export const VERSAO_SCRIPT = 41;
 export const CTF_APPS_SCRIPT = SCRIPT_BASE.replace('__REVISAO__', REVISAO_SCRIPT);

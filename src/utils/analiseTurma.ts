@@ -8,6 +8,8 @@ export interface AnaliseAluno {
   cruz: number;
   rali: number;
   desv: number;
+  /** RPGBox (servidor v41+) */
+  rpg?: number;
   salas: number;
   /** Salas em que o aluno jogou (servidor v31 em diante). */
   tokens?: string[];
@@ -124,7 +126,7 @@ export function assuntosOrdenados(a: Analise) {
 export function analiseCsv(a: Analise): string {
   const at = new Map(precisamAtencao(a).map((x) => [x.aluno.n, x.motivos.map((m) => MOTIVOS[m]).join(' / ')]));
   const esc = (v: string | number) => (/[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-  const cab = ['Aluno', 'Salas', 'Pontos', 'CTF', 'Cruzada', 'Rali NFC', 'Desvendando', 'Acertos', 'Erros', 'Taxa de acerto (%)', 'Atenção'];
-  const linhas = a.alunos.map((x) => [x.n, x.salas, x.total, x.ctf, x.cruz, x.rali, x.desv, x.acertos, x.erros, pct(x.acertos, x.acertos + x.erros) ?? '', at.get(x.n) ?? ''].map(esc).join(';'));
+  const cab = ['Aluno', 'Salas', 'Pontos', 'CTF', 'Cruzada', 'Rali NFC', 'Desvendando', 'RPGBox', 'Acertos', 'Erros', 'Taxa de acerto (%)', 'Atenção'];
+  const linhas = a.alunos.map((x) => [x.n, x.salas, x.total, x.ctf, x.cruz, x.rali, x.desv, x.rpg ?? 0, x.acertos, x.erros, pct(x.acertos, x.acertos + x.erros) ?? '', at.get(x.n) ?? ''].map(esc).join(';'));
   return '﻿' + [`Turma;${esc(a.turma.nome)}`, cab.join(';'), ...linhas].join('\n') + '\n';
 }

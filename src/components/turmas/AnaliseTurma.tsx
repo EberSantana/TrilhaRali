@@ -4,7 +4,7 @@ import { Btn, StepTitle } from '../common/ui';
 import { DESV_CASOS } from '../../data/desvCasos';
 import { analiseCsv, assuntosOrdenados, MOTIVOS, perguntasDificeis, pct, precisamAtencao, resumo, type Analise } from '../../utils/analiseTurma';
 
-const MODULO: Record<string, string> = { ctf: 'CTF', cruz: 'Cruzada', rali: 'Rali NFC', desv: 'Desvendando', quem: 'Quem sou eu?' };
+const MODULO: Record<string, string> = { ctf: 'CTF', cruz: 'Cruzada', rali: 'Rali NFC', desv: 'Desvendando', quem: 'Quem sou eu?', rpg: 'RPGBox' };
 
 /** Cor da barra pela taxa de acerto: até 49% pede revisão, 50–74% atenção, 75%+ ok. */
 const corTaxa = (t: number) => (t < 50 ? 'bg-rose-500' : t < 75 ? 'bg-amber-500' : 'bg-emerald-500');
@@ -57,7 +57,7 @@ export const AnaliseTurma: React.FC<{ analise: Analise; onFechar: () => void; on
     return (
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center" aria-label="Análise da turma">
         <p className="font-bold text-white">{a.turma.nome} ainda não tem salas.</p>
-        <p className="mt-1 text-sm text-slate-400">Ao criar uma sala de CTF, Cruzada, Rali NFC ou Desvendando, escolha esta turma. A análise aparece depois da primeira aula.</p>
+        <p className="mt-1 text-sm text-slate-400">Ao criar uma sala de CTF, Cruzada, Rali NFC, Desvendando ou RPGBox, escolha esta turma. A análise aparece depois da primeira aula.</p>
         <Btn size="sm" className="mt-4" onClick={onFechar}>Fechar</Btn>
       </section>
     );

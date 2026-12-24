@@ -265,7 +265,7 @@ export const TurmasPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <StepTitle
               n={2}
               title={`Notas · ${notas.turma}`}
-              hint={`Pontos somados de ${notas.salas} sala(s) ligadas à turma. No Rali NFC e no Desvendando, cada integrante recebe os pontos da equipe ou da dupla.`}
+              hint={`Pontos somados de ${notas.salas} sala(s) ligadas à turma. No Rali NFC, no Desvendando e no RPGBox, cada integrante recebe os pontos da equipe ou da dupla (no RPGBox em modo telão, cada aluno que entrou recebe o XP da turma).`}
             />
             <Btn variant="primary" icon={<Download className="w-4 h-4" />} onClick={() => baixar(`notas-${notas.turma.replace(/[^\w-]+/g, '_')}.csv`, notasCsv(notas.turma, notas.alunos))}>
               Baixar CSV
@@ -282,6 +282,7 @@ export const TurmasPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   <th className="py-2 pr-3 text-right">Rali NFC</th>
                   <th className="py-2 pr-3 text-right">Desvendando</th>
                   <th className="py-2 pr-3 text-right">Quem sou eu?</th>
+                  <th className="py-2 pr-3 text-right">RPGBox</th>
                   <th className="py-2 text-right">Total</th>
                 </tr>
               </thead>
@@ -295,6 +296,7 @@ export const TurmasPanel: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     <td className="py-1.5 pr-3 text-right text-slate-300">{a.rali}</td>
                     <td className="py-1.5 pr-3 text-right text-slate-300">{a.desv}</td>
                     <td className="py-1.5 pr-3 text-right text-slate-300">{a.quem ?? 0}</td>
+                    <td className="py-1.5 pr-3 text-right text-slate-300">{a.rpg ?? 0}</td>
                     <td className={`py-1.5 text-right font-black ${a.total ? 'text-amber-300' : 'text-rose-300'}`}>{a.total}</td>
                   </tr>
                 ))}
