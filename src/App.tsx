@@ -22,7 +22,8 @@ import { CruzModule } from './components/cruz/CruzModule';
 import { DesvModule } from './components/desv/DesvModule';
 import { DesvPanel } from './components/desv/DesvPanel';
 import { QuemModule } from './components/quem/QuemModule';
-import { MasmModule } from './components/masm/MasmModule';
+import { RpgBoxAluno } from './components/masm/RpgBoxAluno';
+import { RpgPanel } from './components/masm/RpgPanel';
 import { TurmasPanel } from './components/turmas/TurmasPanel';
 import { AulaAoVivo } from './components/aovivo/AulaAoVivo';
 import { ModuleShell } from './components/common/ModuleShell';
@@ -68,6 +69,7 @@ function moduleFromLocation(hash: string, search: string): AppModule | null {
   if (hash.startsWith('#/professor/cruz')) return 'prof-cruz';
   if (hash.startsWith('#/professor/desvendando')) return 'prof-desv';
   if (hash.startsWith('#/professor/quem-sou-eu')) return 'prof-quem';
+  if (hash.startsWith('#/professor/rpgbox')) return 'prof-rpg';
   if (hash.startsWith('#/professor/turmas')) return 'prof-turmas';
   if (hash.startsWith('#/professor/ao-vivo')) return 'prof-aovivo';
   if (hash.startsWith('#/professor/local')) return 'local';
@@ -83,7 +85,7 @@ function moduleFromLocation(hash: string, search: string): AppModule | null {
 
 const TITULO_MODULO: Partial<Record<AppModule, string>> = {
   rali: 'Rali NFC', ctf: 'CTF Online', cruz: 'Cruzada Online', desv: 'Desvendando', quem: 'Quem sou eu?', masm: 'RPGBox',
-  'prof-rali': 'Professor · Rali NFC', 'prof-ctf': 'Professor · CTF Online', 'prof-cruz': 'Professor · Cruzada', 'prof-desv': 'Professor · Desvendando', 'prof-quem': 'Professor · Quem sou eu?',
+  'prof-rali': 'Professor · Rali NFC', 'prof-ctf': 'Professor · CTF Online', 'prof-cruz': 'Professor · Cruzada', 'prof-desv': 'Professor · Desvendando', 'prof-quem': 'Professor · Quem sou eu?', 'prof-rpg': 'Professor · RPGBox',
   'prof-turmas': 'Professor · Turmas', 'prof-aovivo': 'Professor · Aula ao vivo',
 };
 
@@ -237,7 +239,7 @@ export default function App() {
   // Troca de módulo mantém o endereço compartilhável (#/ctf)
   const MODULE_HASH: Record<AppModule, string> = {
     home: '', rali: '#/rali', ctf: '#/ctf', cruz: '#/cruzada', desv: '#/desvendando', quem: '#/quem-sou-eu', masm: '#/rpgbox', professor: '#/professor',
-    'prof-rali': '#/professor/rali', 'prof-ctf': '#/professor/ctf', 'prof-cruz': '#/professor/cruz', 'prof-desv': '#/professor/desvendando', 'prof-quem': '#/professor/quem-sou-eu', 'prof-turmas': '#/professor/turmas', 'prof-aovivo': '#/professor/ao-vivo', local: '#/professor/local',
+    'prof-rali': '#/professor/rali', 'prof-ctf': '#/professor/ctf', 'prof-cruz': '#/professor/cruz', 'prof-desv': '#/professor/desvendando', 'prof-quem': '#/professor/quem-sou-eu', 'prof-rpg': '#/professor/rpgbox', 'prof-turmas': '#/professor/turmas', 'prof-aovivo': '#/professor/ao-vivo', local: '#/professor/local',
   };
   const handleChangeModule = (next: AppModule) => {
     setAppModule(next);
@@ -474,7 +476,7 @@ export default function App() {
       ) : appModule === 'masm' ? (
         <main className="flex-1 pb-16">
           <ModuleShell id="masm" {...TRILHAS.masm} onHome={() => handleChangeModule('home')}>
-            <MasmModule />
+            <RpgBoxAluno />
           </ModuleShell>
         </main>
       ) : appModule === 'prof-rali' && isTeacher ? (
@@ -513,11 +515,15 @@ export default function App() {
         <main className="flex-1 pb-16">
           <TurmasPanel onBack={() => handleChangeModule('professor')} />
         </main>
+      ) : appModule === 'prof-rpg' && isTeacher ? (
+        <main className="flex-1 pb-16">
+          <RpgPanel onBack={() => handleChangeModule('professor')} />
+        </main>
       ) : appModule === 'prof-desv' && isTeacher ? (
         <main className="flex-1 pb-16">
           <DesvPanel onBack={() => handleChangeModule('professor')} />
         </main>
-      ) : appModule === 'professor' || appModule === 'prof-rali' || appModule === 'prof-ctf' || appModule === 'prof-cruz' || appModule === 'prof-desv' || appModule === 'prof-quem' || appModule === 'prof-turmas' || appModule === 'prof-aovivo' ? (
+      ) : appModule === 'professor' || appModule === 'prof-rali' || appModule === 'prof-ctf' || appModule === 'prof-cruz' || appModule === 'prof-desv' || appModule === 'prof-quem' || appModule === 'prof-rpg' || appModule === 'prof-turmas' || appModule === 'prof-aovivo' ? (
         <main className="flex-1 pb-16">
           <TeacherHub
             isTeacher={isTeacher}
@@ -533,7 +539,7 @@ export default function App() {
             onOpenCruzRooms={() => handleChangeModule('prof-cruz')}
             onOpenDesvRooms={() => handleChangeModule('prof-desv')}
             onOpenQuemRooms={() => handleChangeModule('prof-quem')}
-            onOpenRpgbox={() => handleChangeModule('masm')}
+            onOpenRpgbox={() => handleChangeModule('prof-rpg')}
             onOpenTurmas={() => handleChangeModule('prof-turmas')}
             onOpenAoVivo={() => handleChangeModule('prof-aovivo')}
             onOpenAccount={() => handleOpenTeacherAuth('Chave e sessão')}

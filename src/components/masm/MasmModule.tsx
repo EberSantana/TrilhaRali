@@ -1,4 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RpgProgresso } from '../../types/rpg';
+import { criarEnvioProgresso } from '../../utils/rpgSala';
+import { registrarXpJogo } from '../../utils/xpHub';
+import { VotacaoRemota } from './VotacaoRemota';
 import {
   Castle, Crown, Database, Dices, DoorClosed, DoorOpen, FlaskConical, Gem, Heart, Lightbulb, Monitor, Play,
   RotateCcw, Skull, Smartphone, Swords, Timer, Trophy, Volume2, VolumeX,
@@ -68,18 +72,18 @@ function novoEstado(campanha: Campanha['id'], equipe: string, classe: Classe['id
     premio: '', inicio: Date.now(), fim: null, vitoria: false, salasVencidas: 0,
   };
 }
-function lerSalvo(): Estado | null {
+function lerSalvo(chave = CHAVE): Estado | null {
   try {
-    const e = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+    const e = JSON.parse(localStorage.getItem(chave) || 'null');
     return e && e.v === 1 && e.fase ? (e as Estado) : null;
   } catch {
     return null;
   }
 }
-function salvar(e: Estado | null) {
+function salvar(e: Estado | null, chave = CHAVE) {
   try {
-    if (e) localStorage.setItem(CHAVE, JSON.stringify(e));
-    else localStorage.removeItem(CHAVE);
+    if (e) localStorage.setItem(chave, JSON.stringify(e));
+    else localStorage.removeItem(chave);
   } catch {
     /* modo privado */
   }
@@ -266,8 +270,41 @@ const ConsoleBatalha: React.FC<{
 };
 
 /* ------------------------------------------------------------------ módulo */
-export const MasmModule: React.FC = () => {
-  const [e, setE] = useState<Estado | null>(lerSalvo);
+/** Jogo ligado a uma sala do professor: a aventura vem da sala e o progresso vai para o painel e o ranking. */
+export interface SalaRpgJogo {
+  token: string;
+  gid: string;
+  /** nome da sala (aparece no HUB) */
+  nome: string;
+  campanha: Campanha['id'];
+  equipe: string;
+  /** telão do professor no modo turma: abre e fecha as votações dos celulares */
+  telao?: { adminKey: string };
+}
+
+/** Progresso resumido que vai para o servidor (o mesmo que o professor vê no painel). */
+function progressoDe(e: Estado): RpgProgresso {
+  return {
+    classe: e.classe, andar: e.andar + 1, vida: e.vida, vidaMax: e.vidaMax, xp: e.xp, salas: e.salasVencidas, fase: e.fase,
+    vitoria: e.fase === 'fim' && e.vitoria, fim: e.fase === 'fim',
+    log: e.log.map((r) => ({ nome: r.nome, enunciado: r.enunciado, tipo: r.tipo, erros: r.erros, errei: r.errei, certo: r.certo, explica: r.explica, revelado: r.revelado })),
+  };
+}
+
+export const MasmModule: React.FC<{ sala?: SalaRpgJogo }> = ({ sala: salaRpg }) => {
+  const chaveSalvo = salaRpg ? `${CHAVE}:${salaRpg.token}` : CHAVE;
+  const [e, setE] = useState<Estado | null>(() => {
+    const x = lerSalvo(chaveSalvo);
+    return x && salaRpg && campanhaPorId(x.campanha).id !== salaRpg.campanha ? null : x;
+  });
+  const [erroSala, setErroSala] = useState('');
+  const envio = useMemo(() => (salaRpg ? criarEnvioProgresso(salaRpg.token, salaRpg.gid, setErroSala) : null), [salaRpg]);
+  useEffect(() => () => envio?.parar(), [envio]);
+  useEffect(() => {
+    if (!envio || !e) return;
+    envio.agendar(progressoDe(e), e.fase === 'fim');
+    if (e.fase === 'fim' && salaRpg) registrarXpJogo(salaRpg.token, { tipo: 'rpg', sala: salaRpg.nome, xp: e.xp, acertos: e.salasVencidas });
+  }, [e, envio, salaRpg]);
   const [narrar, setNarrar] = useState(false);
   const [sqlJs, setSqlJs] = useState<SqlJsStatic | null>(null);
   const [sqlFalhou, setSqlFalhou] = useState(false);
@@ -277,7 +314,7 @@ export const MasmModule: React.FC = () => {
   const [solucao, setSolucao] = useState(false);
   const topo = useRef<HTMLDivElement>(null);
 
-  useEffect(() => salvar(e), [e]);
+  useEffect(() => salvar(e, chaveSalvo), [e, chaveSalvo]);
   useEffect(() => {
     loadSqlJs().then(setSqlJs).catch(() => setSqlFalhou(true));
   }, []);
@@ -427,9 +464,10 @@ export const MasmModule: React.FC = () => {
     } else if (ehFimAndar) {
       setE({ ...e, andar: e.andar + 1, passos: 0, fase: 'andar', sala: null, portas: [] });
     } else {
-      setE({ ...e, passos: e.passos + 1, sala: null });
-      setTimeout(irParaPortas, 0);
-      return;
+      // vai direto para a escolha das próximas portas (ou para a porta do guardião), num passo só
+      const passos = e.passos + 1;
+      const a = C.andares[e.andar];
+      setE({ ...e, passos, sala: null, fase: 'portas', portas: passos >= 2 ? [a.guardiao] : sortearPortas(a.salas, e.visitadas) });
     }
     rolarTopo();
   };
@@ -440,7 +478,13 @@ export const MasmModule: React.FC = () => {
   };
 
   /* ---------- telas ---------- */
-  if (!e) return <TelaInicio onComecar={(ca, eq, cl, m) => setE(novoEstado(ca, eq, cl, m))} />;
+  if (!e)
+    return (
+      <TelaInicio
+        fixa={salaRpg ? { campanha: salaRpg.campanha, equipe: salaRpg.equipe, modo: salaRpg.telao ? 'telao' : 'aparelho' } : undefined}
+        onComecar={(ca, eq, cl, m) => setE(novoEstado(ca, eq, cl, m))}
+      />
+    );
 
   const classe = CLASSES.find((c) => c.id === e.classe)!;
   const nomeClasse = C.nomesClasses[e.classe];
@@ -475,6 +519,8 @@ export const MasmModule: React.FC = () => {
         </span>
       </div>
 
+      {erroSala && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">O progresso não chegou ao professor: {erroSala}</p>}
+
       {verBanco && C.tabelas && (
         <div className="grid gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-2">
           {C.tabelas.map((t) => (
@@ -505,7 +551,16 @@ export const MasmModule: React.FC = () => {
           <h2 className={`font-black text-white ${telao ? 'text-3xl' : 'text-xl'}`}>
             {e.passos >= 2 ? 'A porta do guardião' : 'Qual porta a equipe abre?'}
           </h2>
-          {telao && e.portas.length > 1 && <Votacao chave={e.portas.join()} />}
+          {telao && e.portas.length > 1 && (salaRpg?.telao ? (
+            <VotacaoRemota
+              key={e.portas.join()}
+              token={salaRpg.token}
+              adminKey={salaRpg.telao.adminKey}
+              pergunta="Qual porta a equipe abre?"
+              opcoes={e.portas.map((id, i) => `${String.fromCharCode(65 + i)}: ${salaPorId(id)!.porta}`)}
+              onEscolher={(i) => entrar(e.portas[i])}
+            />
+          ) : <Votacao chave={e.portas.join()} />)}
           <div className={`grid gap-3 ${e.portas.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {e.portas.map((id, i) => {
               const s = salaPorId(id)!;
@@ -563,7 +618,16 @@ export const MasmModule: React.FC = () => {
             <ConsoleBatalha key={`${sala.id}-${e.desafio}`} sqlJs={sqlJs} falhou={sqlFalhou} onAtacar={atacarSql} telao={telao} bloqueado={false} />
           ) : (
             <div className="space-y-2">
-              {telao && mcEscolha === null && <Votacao chave={`${sala.id}-${e.desafio}`} />}
+              {telao && mcEscolha === null && (salaRpg?.telao ? (
+                <VotacaoRemota
+                  key={`${sala.id}-${e.desafio}`}
+                  token={salaRpg.token}
+                  adminKey={salaRpg.telao.adminKey}
+                  pergunta={desafio.enunciado.replace(/\*\*/g, '')}
+                  opcoes={desafio.opcoes.map((o, i) => `${String.fromCharCode(65 + i)}) ${o.t}`)}
+                  onEscolher={(i) => responderMc(i)}
+                />
+              ) : <Votacao chave={`${sala.id}-${e.desafio}`} />)}
               <div className="grid gap-2 sm:grid-cols-2">
                 {desafio.opcoes.map((o, i) => {
                   const escolhida = mcEscolha === i;
@@ -687,11 +751,43 @@ const Mapa: React.FC<{ e: Estado; andares: Andar[] }> = ({ e, andares }) => (
 );
 
 /* ------------------------------------------------------------------ início */
-const TelaInicio: React.FC<{ onComecar: (campanha: Campanha['id'], equipe: string, classe: Classe['id'], modo: Modo) => void }> = ({ onComecar }) => {
-  const [campanha, setCampanha] = useState<Campanha['id']>('sql');
-  const [equipe, setEquipe] = useState('');
+const TelaInicio: React.FC<{
+  onComecar: (campanha: Campanha['id'], equipe: string, classe: Classe['id'], modo: Modo) => void;
+  /** jogo de uma sala: aventura, equipe e modo já vêm definidos; a equipe só escolhe a classe */
+  fixa?: { campanha: Campanha['id']; equipe: string; modo: Modo };
+}> = ({ onComecar, fixa }) => {
+  const [campanha, setCampanha] = useState<Campanha['id']>(fixa?.campanha ?? 'sql');
+  const [equipe, setEquipe] = useState(fixa?.equipe ?? '');
   const [classe, setClasse] = useState<Classe['id']>('guardiao');
-  const [modo, setModo] = useState<Modo>('aparelho');
+  const [modo, setModo] = useState<Modo>(fixa?.modo ?? 'aparelho');
+  if (fixa) {
+    const Cf = campanhaPorId(fixa.campanha);
+    return (
+      <div className="space-y-5">
+        <section className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-5">
+          <p className="text-xs font-black uppercase tracking-widest text-amber-400">{Cf.disciplina}</p>
+          <h2 className="mt-1 text-2xl font-black text-white">{Cf.titulo}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-300">{Cf.resumo}</p>
+          <p className="mt-2 text-sm font-bold text-slate-200">{fixa.modo === 'telao' ? 'Telão da turma: abra a votação e a turma vota pelo celular.' : `Equipe: ${fixa.equipe}`}</p>
+        </section>
+        <fieldset>
+          <legend className="mb-2 text-sm font-black text-white">Escolha a classe da equipe</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {CLASSES.map((c) => (
+              <label key={c.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 ${classe === c.id ? 'bg-slate-800' : 'border-slate-700 bg-slate-900'}`} style={classe === c.id ? { borderColor: c.cor } : undefined}>
+                <input type="radio" name="classe" className="sr-only" checked={classe === c.id} onChange={() => setClasse(c.id)} />
+                <span className="mt-1 h-4 w-4 shrink-0 rounded-full" style={{ background: c.cor }} />
+                <span><span className="block font-black text-white">{Cf.nomesClasses[c.id]}</span><span className="block text-sm text-slate-300">{c.poder}</span></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button type="button" onClick={() => onComecar(fixa.campanha, fixa.equipe, classe, fixa.modo)} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 px-6 py-4 text-lg font-black text-white hover:bg-amber-500 sm:w-auto">
+          <Castle className="h-6 w-6" /> Começar a aventura
+        </button>
+      </div>
+    );
+  }
   const C = campanhaPorId(campanha);
   return (
     <div className="space-y-5">
