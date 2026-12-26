@@ -68,7 +68,7 @@ export const TRILHAS: Record<'rali' | 'ctf' | 'cruz' | 'desv' | 'quem' | 'masm',
     accent: 'orange',
     icon: <Castle className="w-5 h-5" />,
     title: 'RPGBox',
-    tagline: 'RPG em equipe no celular, no PC ou no telão: Banco de Dados, Informática Básica, Redes de Computadores e Segurança da Informação',
+    tagline: 'RPG em equipe no celular, no PC ou no telão: Banco de Dados, Informática Básica, Windows, Linux, Redes, Segurança e Construção de Sites',
     comoJogar: [
       { titulo: 'Monte a equipe', texto: 'Escolha a aventura (Banco de Dados, Informática Básica, Redes ou Segurança da Informação), jogue neste aparelho ou no telão, dê um nome à equipe e escolha a classe.' },
       { titulo: 'Escolha as portas', texto: 'Em cada andar a equipe abre 2 portas e enfrenta o guardião. No telão, a turma vota e o professor clica.' },

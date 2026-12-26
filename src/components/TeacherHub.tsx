@@ -188,7 +188,7 @@ export const TeacherHub: React.FC<TeacherHubProps> = (p) => {
         <Tool title="Cruzada Online" description="Palavras cruzadas por assunto; sem sala, a turma usa o Treino livre." icon={<Puzzle className="w-5 h-5" />} onClick={p.onOpenCruzRooms} />
         <Tool title="Desvendando" description="Casos de mistério em dupla, liberados por você durante a aula." icon={<Search className="w-5 h-5" />} onClick={p.onOpenDesvRooms} />
         <Tool title="Quem sou eu?" description="O aluno adivinha o conceito pelas dicas: fácil, média ou difícil, XP fixo ou corrida." icon={<HelpCircle className="w-5 h-5" />} onClick={p.onOpenQuemRooms} />
-        <Tool title="RPGBox" description="RPG em equipe para o telão ou o celular, com 4 aventuras: Banco de Dados (SQL), Informática Básica, Redes de Computadores e Segurança da Informação. Crie a sala, escolha a aventura e o modo (equipes ou turma no telão com votação pelo celular) e acompanhe o ranking e os erros." icon={<Castle className="w-5 h-5" />} onClick={p.onOpenRpgbox} />
+        <Tool title="RPGBox" description="RPG em equipe para o telão ou o celular, com 8 aventuras: Banco de Dados (SQL e modelagem), Informática Básica, Windows, Linux, Redes de Computadores, Segurança da Informação e Construção de Sites 1. Crie a sala, escolha a aventura e o modo (equipes ou turma no telão com votação pelo celular) e acompanhe o ranking e os erros." icon={<Castle className="w-5 h-5" />} onClick={p.onOpenRpgbox} />
       </Section>
 
       <Section title="Ferramentas">

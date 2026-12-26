@@ -136,3 +136,19 @@ test('Redes e Segurança: respostas com variações comuns de escrita', () => {
   assert.match(t('sg3-cesar', 'XYZ').motivo, /para trás/);
   assert.ok(t('sg-chefe-ransomware', 'anpd', 2).ok);
 });
+
+test('O Arquivo do Arquiteto: respostas SQL conferidas à mão, e as 8 campanhas com ids e textos curtos únicos', () => {
+  const v = (id: string, i = 0) => {
+    const d = salaPorId(id)!.desafios[i];
+    return d.tipo === 'sql' ? rodar(d.ref)!.values : [];
+  };
+  assert.deepEqual(v('bd4-distinct').flat().sort(), ['Arqueiro', 'Clérigo', 'Guerreiro', 'Ladino', 'Mago']);
+  assert.deepEqual(v('bd-chefe-quimera', 0).flat(), ['Bento', 'Elis', 'Gaia', 'Íris']);
+  assert.deepEqual(v('bd-chefe-quimera', 1).flat(), ['Íris']);
+  assert.deepEqual(CAMPANHAS.map((c) => c.id), ['sql', 'bd2', 'info', 'win', 'linux', 'redes', 'seg', 'sites']);
+  assert.ok(CAMPANHAS.find((c) => c.id === 'bd2')!.tabelas?.length);
+  assert.equal(new Set(CAMPANHAS.map((c) => c.titulo)).size, CAMPANHAS.length);
+  // nenhuma resposta aceita vira texto vazio depois de normalizada (ex.: "..")
+  for (const s of CAMPANHAS.flatMap((c) => c.salas))
+    for (const d of s.desafios) if (d.tipo === 'texto') for (const a of [...d.aceitas, ...(d.comuns ?? []).map((c) => c.r)]) assert.ok(normalizarTexto(a), `${s.id}: ${a}`);
+});

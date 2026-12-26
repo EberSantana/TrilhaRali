@@ -55,7 +55,7 @@ function fail(msg) {
 }
 
 function doGet(e) {
-  return out({ ok: true, servico: 'Trilha Rali', versao: 41, revisao: '__REVISAO__' });
+  return out({ ok: true, servico: 'Trilha Rali', versao: 42, revisao: '__REVISAO__' });
 }
 
 // ===== BACKUP SEMANAL =====
@@ -1788,7 +1788,7 @@ function desvProf(req) {
 // ---------- RPGBox (RPG em equipe: salas, progresso das equipes, ranking e votacao da turma) ----------
 // O jogo roda no navegador; o servidor so guarda a sala, o progresso de cada equipe (andar, vida, XP e os erros
 // para a revisao do professor) e, no modo "turma", os votos dos celulares para o telao.
-var RPG_CAMPANHAS = { sql: 1, info: 1, redes: 1, seg: 1 };
+var RPG_CAMPANHAS = { sql: 1, info: 1, redes: 1, seg: 1, win: 1, linux: 1, sites: 1, bd2: 1 };
 var RPG_FASES = { andar: 1, portas: 1, sala: 1, vitoriaSala: 1, fim: 1, inicio: 1 };
 var RPG_CLASSES = { guardiao: 1, arcanista: 1, batedor: 1, curandeiro: 1 };
 
@@ -2976,5 +2976,5 @@ function revisaoDe(texto: string): string {
 
 /** Revisão que o site espera do servidor. O doGet do script publicado devolve a mesma revisão. */
 export const REVISAO_SCRIPT = revisaoDe(SCRIPT_BASE);
-export const VERSAO_SCRIPT = 41;
+export const VERSAO_SCRIPT = 42;
 export const CTF_APPS_SCRIPT = SCRIPT_BASE.replace('__REVISAO__', REVISAO_SCRIPT);
