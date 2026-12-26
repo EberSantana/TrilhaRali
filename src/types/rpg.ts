@@ -1,5 +1,5 @@
 /** Salas do RPGBox (servidor v40+). */
-export type RpgCampanha = 'sql' | 'info' | 'redes' | 'seg';
+export type RpgCampanha = 'sql' | 'info' | 'redes' | 'seg' | 'win' | 'linux' | 'sites' | 'bd2';
 export type RpgModo = 'equipes' | 'turma';
 
 export interface RpgSala {
